@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="560" viewBox="0 0 1240 560" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <style>
+      .t{font-size:15px;fill:#1e293b}.s{font-size:13px;fill:#475569}.h{font-size:19px;font-weight:700;fill:#0f172a}
+      .box{rx:8;ry:8;stroke-width:1.5}.ln{stroke:#475569;stroke-width:1.8;fill:none;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect width="1240" height="560" fill="#ffffff"/>
+  <text x="620" y="40" text-anchor="middle" class="h">How one task runs: gates where you decide, commit points where you commit</text>
+
+  <!-- row 1 -->
+  <rect x="30" y="90" width="200" height="90" class="box" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="130" y="115" text-anchor="middle" class="t" font-weight="700">G0  Read, do not guess</text>
+  <text x="130" y="138" text-anchor="middle" class="s">build files, catalog, SETUP-REPORT</text>
+  <text x="130" y="157" text-anchor="middle" class="s">fact scripts, unfinished plan?</text>
+
+  <rect x="280" y="90" width="200" height="90" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="380" y="115" text-anchor="middle" class="t" font-weight="700">G1  Facts + questions</text>
+  <text x="380" y="138" text-anchor="middle" class="s">every value with its source</text>
+  <text x="380" y="157" text-anchor="middle" class="s">numbered options; you answer</text>
+
+  <rect x="530" y="90" width="200" height="90" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="630" y="115" text-anchor="middle" class="t" font-weight="700">G2  Plan</text>
+  <text x="630" y="138" text-anchor="middle" class="s">steps, verification per step,</text>
+  <text x="630" y="157" text-anchor="middle" class="s">COMMIT POINTs; you say go</text>
+
+  <rect x="780" y="90" width="430" height="90" class="box" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="995" y="115" text-anchor="middle" class="t" font-weight="700">Working folder  .agent-work/&lt;date&gt;-&lt;task&gt;/</text>
+  <text x="995" y="138" text-anchor="middle" class="s">facts.md   decisions.md   plan.md (progress log)   issues.md</text>
+  <text x="995" y="157" text-anchor="middle" class="s">written at every step; /resume continues from the last unticked step</text>
+
+  <path class="ln" d="M230 135 H280"/><path class="ln" d="M480 135 H530"/>
+
+  <!-- loop -->
+  <rect x="30" y="230" width="1180" height="200" rx="12" ry="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="50" y="258" class="t" font-weight="700">G3  One step at a time, repeated per step</text>
+
+  <rect x="50" y="280" width="210" height="110" class="box" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="155" y="305" text-anchor="middle" class="t" font-weight="700">Recipe</text>
+  <text x="155" y="328" text-anchor="middle" class="s">OpenRewrite dry run, then apply</text>
+  <text x="155" y="347" text-anchor="middle" class="s">the mechanical part,</text>
+  <text x="155" y="366" text-anchor="middle" class="s">same result every time</text>
+
+  <rect x="310" y="280" width="210" height="110" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="415" y="305" text-anchor="middle" class="t" font-weight="700">Model</text>
+  <text x="415" y="328" text-anchor="middle" class="s">fixes the residue the recipe</text>
+  <text x="415" y="347" text-anchor="middle" class="s">left, one cause at a time,</text>
+  <text x="415" y="366" text-anchor="middle" class="s">compile check after each</text>
+
+  <rect x="570" y="280" width="210" height="110" class="box" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="675" y="305" text-anchor="middle" class="t" font-weight="700">Scripts verify</text>
+  <text x="675" y="328" text-anchor="middle" class="s">compile-errors, test-summary,</text>
+  <text x="675" y="347" text-anchor="middle" class="s">lint, dep-path proof, counts</text>
+  <text x="675" y="366" text-anchor="middle" class="s">not worse than baseline</text>
+
+  <rect x="830" y="280" width="210" height="110" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="935" y="305" text-anchor="middle" class="t" font-weight="700">COMMIT POINT</text>
+  <text x="935" y="328" text-anchor="middle" class="s">agent stops, names the message</text>
+  <text x="935" y="347" text-anchor="middle" class="s">you review the diff</text>
+  <text x="935" y="366" text-anchor="middle" class="s">you commit</text>
+
+  <path class="ln" d="M260 335 H310"/><path class="ln" d="M520 335 H570"/><path class="ln" d="M780 335 H830"/>
+  <path class="ln" d="M1040 335 H1080 V410 H100 V392"/>
+  <text x="1090" y="380" class="s">next step</text>
+  <path class="ln" d="M630 180 V230"/>
+
+  <!-- G4 and hook bar -->
+  <rect x="30" y="455" width="560" height="50" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="310" y="476" text-anchor="middle" class="t" font-weight="700">G4  Report assembled from the four files</text>
+  <text x="310" y="495" text-anchor="middle" class="s">before/after numbers, what changed, what remains and who owns it</text>
+  <rect x="620" y="455" width="590" height="50" class="box" fill="#fee2e2" stroke="#dc2626"/>
+  <text x="915" y="476" text-anchor="middle" class="t" font-weight="700">Hook on every tool call, in every phase</text>
+  <text x="915" y="495" text-anchor="middle" class="s">git writes, downloads, installs, forbidden paths: denied by guard.sh, not by a sentence</text>
+  <path class="ln" d="M130 430 V455"/>
+  <text x="30" y="540" class="s" font-style="italic">The agent never commits, never downloads, never changes production code to make a test pass, never writes "assume" about something it could have read.</text>
+</svg>

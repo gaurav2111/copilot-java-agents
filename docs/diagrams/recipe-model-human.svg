@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="500" viewBox="0 0 1240 500" font-family="Helvetica, Arial, sans-serif">
+  <defs><style>
+    .t{font-size:15px;fill:#1e293b}.s{font-size:13px;fill:#475569}.h{font-size:19px;font-weight:700;fill:#0f172a}
+    .box{rx:8;ry:8;stroke-width:1.5}
+  </style></defs>
+  <rect width="1240" height="500" fill="#ffffff"/>
+  <text x="620" y="40" text-anchor="middle" class="h">Who does what: recipe, model, human</text>
+
+  <rect x="30" y="80" width="370" height="380" class="box" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="215" y="110" text-anchor="middle" class="t" font-weight="700">Recipe or script (deterministic)</text>
+  <text x="215" y="132" text-anchor="middle" class="s">same input, same output, every time</text>
+  <text x="50" y="170" class="s">- rename a package, replace an API, bump a version</text>
+  <text x="50" y="194" class="s">- concatenation to placeholders, System.out to a logger</text>
+  <text x="50" y="218" class="s">- JUnit 4 to 5, javax to jakarta, Mockito, AssertJ</text>
+  <text x="50" y="242" class="s">- which dependency pulls what, which BOM manages it</text>
+  <text x="50" y="266" class="s">- which CVE is already fixed in the build (stale scan)</text>
+  <text x="50" y="290" class="s">- which tests exist, which cases they cover</text>
+  <text x="50" y="314" class="s">- how many log lines, at what level, costing how much</text>
+  <text x="50" y="338" class="s">- compile green, tests not worse, lint clean</text>
+  <text x="50" y="380" class="s" font-style="italic">Changes made here can merge on green:</text>
+  <text x="50" y="400" class="s" font-style="italic">they are the same in every repository.</text>
+
+  <rect x="435" y="80" width="370" height="380" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="620" y="110" text-anchor="middle" class="t" font-weight="700">Model (judgement, small and checked)</text>
+  <text x="620" y="132" text-anchor="middle" class="s">reads summaries, writes code the scripts then verify</text>
+  <text x="455" y="170" class="s">- the compile error the recipe could not fix</text>
+  <text x="455" y="194" class="s">- the test for a behaviour, and its assertion</text>
+  <text x="455" y="218" class="s">- which log line is noise, which one support needs</text>
+  <text x="455" y="242" class="s">- the plan: order of steps, what to verify after each</text>
+  <text x="455" y="266" class="s">- the question, when the repository cannot answer</text>
+  <text x="455" y="290" class="s">- the report, from facts, decisions, plan, issues</text>
+  <text x="455" y="332" class="s" font-style="italic">Never: a version number from memory, a git command,</text>
+  <text x="455" y="352" class="s" font-style="italic">a download, a production change to make a test pass,</text>
+  <text x="455" y="372" class="s" font-style="italic">"done" without the verification line.</text>
+
+  <rect x="840" y="80" width="370" height="380" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="1025" y="110" text-anchor="middle" class="t" font-weight="700">Human (decides and commits)</text>
+  <text x="1025" y="132" text-anchor="middle" class="s">one keystroke per question, one review per commit point</text>
+  <text x="860" y="170" class="s">- target versions, allowed delta (patch, minor, major)</text>
+  <text x="860" y="194" class="s">- which log messages alerts depend on</text>
+  <text x="860" y="218" class="s">- test database, emulator, what may be faked</text>
+  <text x="860" y="242" class="s">- accepted security risk, with owner and expiry</text>
+  <text x="860" y="266" class="s">- every commit; the agent never commits</text>
+  <text x="860" y="290" class="s">- the team rules and policies the agents read</text>
+  <text x="860" y="332" class="s" font-style="italic">Answers are recorded in decisions.md, so the next</text>
+  <text x="860" y="352" class="s" font-style="italic">run and the reviewer see who decided what, and why.</text>
+</svg>

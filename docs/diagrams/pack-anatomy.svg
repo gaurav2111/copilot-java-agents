@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="790" viewBox="0 0 1240 790" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <style>
+      .t{font-size:15px;fill:#1e293b}.s{font-size:13px;fill:#475569}.h{font-size:19px;font-weight:700;fill:#0f172a}
+      .box{rx:8;ry:8;stroke-width:1.5}.col{fill:#f8fafc;stroke:#cbd5e1;rx:12;ry:12}
+      .ln{stroke:#475569;stroke-width:1.8;fill:none;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect width="1240" height="790" fill="#ffffff"/>
+  <text x="620" y="40" text-anchor="middle" class="h">What is in the pack, and who reads what</text>
+
+  <rect x="30" y="70" width="230" height="690" class="col"/>
+  <text x="145" y="100" text-anchor="middle" class="h" font-size="17">You</text>
+  <rect x="50" y="125" width="190" height="64" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="145" y="150" text-anchor="middle" class="t">Type a prompt</text><text x="145" y="172" text-anchor="middle" class="s">/fix-cves report | module</text>
+  <rect x="50" y="300" width="190" height="64" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="145" y="325" text-anchor="middle" class="t">Answer at the gates</text><text x="145" y="347" text-anchor="middle" class="s">numbered options, one key</text>
+  <rect x="50" y="480" width="190" height="64" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="145" y="505" text-anchor="middle" class="t">Commit</text><text x="145" y="527" text-anchor="middle" class="s">at each COMMIT POINT</text>
+  <rect x="50" y="660" width="190" height="64" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="145" y="685" text-anchor="middle" class="t">Own the rules</text><text x="145" y="707" text-anchor="middle" class="s">AGENT-RULES, policies</text>
+
+  <rect x="300" y="70" width="440" height="690" class="col"/>
+  <text x="520" y="100" text-anchor="middle" class="h" font-size="17">.github/  (what Copilot loads)</text>
+  <rect x="320" y="120" width="400" height="56" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="330" y="143" class="t"><tspan font-weight="700">copilot-instructions.md</tspan>  always on, 40 lines</text>
+  <text x="330" y="164" class="s">stack facts, script commands, pointer to the protocol</text>
+  <rect x="320" y="186" width="400" height="56" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="330" y="209" class="t"><tspan font-weight="700">instructions/*.instructions.md</tspan>  by file path</text>
+  <text x="330" y="230" class="s">java, tests, build, docs, logging conventions (applyTo)</text>
+  <rect x="320" y="252" width="400" height="56" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="330" y="275" class="t"><tspan font-weight="700">prompts/*.prompt.md</tspan>  when you type /name</text>
+  <text x="330" y="296" class="s">17 tasks: arguments, steps, where to stop; picks the agent</text>
+  <rect x="320" y="318" width="400" height="74" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="330" y="341" class="t"><tspan font-weight="700">agents/*.agent.md</tspan>  the selected one, 70-100 lines</text>
+  <text x="330" y="362" class="s">planner, upgrader, security-fixer, migrator,</text>
+  <text x="330" y="381" class="s">test-engineer, docs-writer, log-engineer</text>
+  <rect x="320" y="402" width="400" height="108" class="box" fill="#e0f2fe" stroke="#0284c7"/>
+  <text x="330" y="425" class="t"><tspan font-weight="700">AGENT-PROTOCOL.md</tspan>  every agent, every run</text>
+  <text x="330" y="446" class="s">facts with sources, gates G0-G4, question format,</text>
+  <text x="330" y="465" class="s">never-do list, verification is a command, resume</text>
+  <text x="330" y="484" class="s"><tspan font-weight="700">AGENT-RULES.md</tspan> and the policies (logging, test cases,</text>
+  <text x="330" y="503" class="s">integration tests): owned by the team, not by the agents</text>
+  <rect x="320" y="520" width="400" height="76" class="box" fill="#fee2e2" stroke="#dc2626"/>
+  <text x="330" y="543" class="t"><tspan font-weight="700">hooks/guard.sh</tspan>  runs before every tool call</text>
+  <text x="330" y="564" class="s">denies git writes, downloads, installs, forbidden paths</text>
+  <text x="330" y="583" class="s">a rule the platform enforces, not a request in a prompt</text>
+  <rect x="320" y="606" width="400" height="76" class="box" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="330" y="629" class="t"><tspan font-weight="700">.agent-work/&lt;date&gt;-&lt;task&gt;/</tspan>  the task's memory</text>
+  <text x="330" y="650" class="s">facts.md   decisions.md   plan.md   issues.md</text>
+  <text x="330" y="669" class="s">travels with the branch; /resume reads it in a new chat</text>
+
+  <rect x="780" y="70" width="430" height="690" class="col"/>
+  <text x="995" y="100" text-anchor="middle" class="h" font-size="17">scripts/ and rewrite.yml  (what the agent runs)</text>
+  <rect x="800" y="120" width="390" height="130" class="box" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="810" y="143" class="t"><tspan font-weight="700">Facts</tspan>  deterministic, summary lines only</text>
+  <text x="810" y="165" class="s">compile-errors  test-summary  dep-tree  dep-path</text>
+  <text x="810" y="184" class="s">jdk-check  it-env  setup-check  log-lint</text>
+  <text x="810" y="203" class="s">XrayToFindings  CveTriage  BomFix  cve-flow</text>
+  <text x="810" y="222" class="s">CoverageGaps  TestMatrix  LogAudit  LogVolume</text>
+  <text x="810" y="241" class="s">(20 tools, JDK 11+ and bash, nothing to install)</text>
+  <rect x="800" y="262" width="390" height="92" class="box" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="810" y="285" class="t"><tspan font-weight="700">Mechanical change</tspan>  OpenRewrite via rewrite.sh</text>
+  <text x="810" y="307" class="s">8 bundles: Java 21, Spring Boot 3, test stack,</text>
+  <text x="810" y="326" class="s">security, dependency bump, cleanup, logging hygiene</text>
+  <text x="810" y="345" class="s">dry run first; --module keeps the patch in one module</text>
+  <rect x="800" y="366" width="390" height="80" class="box" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="810" y="389" class="t"><tspan font-weight="700">Verification</tspan>  a command, not a sentence</text>
+  <text x="810" y="411" class="s">compile green, tests not worse than baseline, lint clean,</text>
+  <text x="810" y="430" class="s">dep-path proof line, matrix and audit counts before/after</text>
+  <rect x="800" y="458" width="390" height="224" class="box" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="810" y="481" class="t"><tspan font-weight="700">What the model does with it</tspan></text>
+  <text x="810" y="504" class="s">reads the summary lines, never raw build output</text>
+  <text x="810" y="523" class="s">asks when the repository cannot answer</text>
+  <text x="810" y="542" class="s">fixes only what the recipe left behind</text>
+  <text x="810" y="561" class="s">writes every value with its source into facts.md</text>
+  <text x="810" y="580" class="s">stops at every gate and every commit point</text>
+  <text x="810" y="614" class="s" font-style="italic">If a script can know it, the model does not guess it.</text>
+  <text x="810" y="633" class="s" font-style="italic">If a recipe can change it, the model does not type it.</text>
+  <text x="810" y="652" class="s" font-style="italic">If a human must decide it, the model asks.</text>
+
+  <path class="ln" d="M240 157 H320 V280"/>
+  <path class="ln" d="M720 355 H800 V185"/>
+  <path class="ln" d="M800 310 H760 V640 H720"/>
+  <path class="ln" d="M320 332 H240"/>
+  <path class="ln" d="M320 644 H280 V512 H240"/>
+  <path class="ln" d="M240 692 H280 V456 H320"/>
+</svg>
