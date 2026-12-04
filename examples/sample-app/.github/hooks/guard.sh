@@ -6,7 +6,7 @@ set -u
 INPUT=$(cat)
 # --- team rules: path boundaries apply to every non-read tool (edit, create, shell) ---
 RULES=".github/AGENT-RULES.md"
-if [ -f "$RULES" ] && ! echo "$INPUT" | grep -qiE '"toolName"\s*:\s*"(read|view|get|search|grep|glob|find|list|file_search|read_file|readFile|codebase)[^"]*"'; then
+if [ -f "$RULES" ] && ! echo "$INPUT" | grep -qiE '"tool_?[nN]ame"\s*:\s*"(read|view|get|search|grep|glob|find|list|file_search|read_file|readFile|codebase)[^"]*"'; then
   while IFS= read -r line; do
     g="${line#- path: }"; g="${g%%#*}"; g="$(echo "$g" | sed 's/[[:space:]]*$//')"
     # glob -> regex: escape dots, ** -> .*, * -> [^/]*
@@ -18,7 +18,7 @@ if [ -f "$RULES" ] && ! echo "$INPUT" | grep -qiE '"toolName"\s*:\s*"(read|view|
 fi
 
 # Only inspect shell-type tools below; let everything else through.
-echo "$INPUT" | grep -qiE '"toolName"\s*:\s*"(execute|bash|shell|powershell|run_in_terminal|runInTerminal)[^"]*"' || exit 0
+echo "$INPUT" | grep -qiE '"tool_?[nN]ame"\s*:\s*"(execute|bash|shell|powershell|run_in_terminal|runInTerminal)[^"]*"' || exit 0
 
 DENY_PATTERNS=(
   # --- git: agents are read-only on git; the user commits at COMMIT POINTs (AGENT-PROTOCOL.md section 5)

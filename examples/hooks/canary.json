@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      { "type": "command", "bash": "bash .github/hooks/canary.sh", "powershell": "bash .github/hooks/canary.sh", "timeoutSec": 10, "env": { "HOOK_EVENT": "preToolUse" } }
+    ],
+    "postToolUse": [
+      { "type": "command", "bash": "bash .github/hooks/canary.sh", "powershell": "bash .github/hooks/canary.sh", "timeoutSec": 10, "env": { "HOOK_EVENT": "postToolUse" } }
+    ],
+    "userPromptSubmitted": [
+      { "type": "command", "bash": "bash .github/hooks/canary.sh", "powershell": "bash .github/hooks/canary.sh", "timeoutSec": 10, "env": { "HOOK_EVENT": "userPromptSubmitted" } }
+    ],
+    "errorOccurred": [
+      { "type": "command", "bash": "bash .github/hooks/canary.sh", "powershell": "bash .github/hooks/canary.sh", "timeoutSec": 10, "env": { "HOOK_EVENT": "errorOccurred" } }
+    ]
+  }
+}
