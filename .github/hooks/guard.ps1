@@ -5,7 +5,9 @@ $ErrorActionPreference = 'Continue'
 $inputText = [Console]::In.ReadToEnd()
 if (-not $inputText) { exit 0 }
 
-function Deny([string]$msg) { [Console]::Error.WriteLine($msg); exit 2 }
+function Deny([string]$msg) {
+  $json = '{"permissionDecision":"deny","permissionDecisionReason":"' + ($msg -replace '"', '\"') + '"}'
+  [Console]::Out.WriteLine($json); [Console]::Error.WriteLine($msg); exit 2 }
 
 $rules = '.github/AGENT-RULES.md'
 $readTool = $inputText -imatch '"tool_?name"\s*:\s*"(read|view|get|search|grep|glob|find|list|file_search|read_file|readFile|codebase)[^"]*"'
@@ -25,7 +27,8 @@ if ((Test-Path $rules) -and -not $readTool) {
 }
 
 # --- shell-type tools only below ---
-if ($inputText -notmatch '"tool_?[nN]ame"\s*:\s*"(execute|bash|shell|powershell|run_in_terminal|runInTerminal|run_command|terminal)[^"]*"') { exit 0 }
+$shellTool = ($inputText -imatch '"(tool_?name|tool|name)"\s*:\s*"[^"]*(execute|bash|shell|powershell|terminal|command|cmd)[^"]*"') -or ($inputText -match '"command"\s*:')
+if (-not $shellTool) { exit 0 }
 
 $deny = @(
   'git +(add|commit|switch|stash|rebase|merge|cherry-pick|tag|push|am|apply)( |$|")',

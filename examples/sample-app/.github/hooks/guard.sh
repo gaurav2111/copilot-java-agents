@@ -12,13 +12,19 @@ if [ -f "$RULES" ] && ! echo "$INPUT" | grep -qiE '"tool_?[nN]ame"\s*:\s*"(read|
     # glob -> regex: escape dots, ** -> .*, * -> [^/]*
     rx="$(printf '%s' "$g" | sed -e 's/\./\\./g' -e 's#\*\*#__DS__#g' -e 's#\*#[^/]*#g' -e 's#__DS__#.*#g')"
     if echo "$INPUT" | grep -qE -e "(^|[\"'[:space:]/=])${rx}"; then
+      printf '{"permissionDecision":"deny","permissionDecisionReason":"AGENT-RULES.md path boundary: %s"}\n' "$g"
       echo "BLOCKED by AGENT-RULES.md hard boundary (path: $g). Agents do not modify this path." >&2; exit 2
     fi
   done < <(grep -E '^- path: ' "$RULES")
 fi
 
-# Only inspect shell-type tools below; let everything else through.
-echo "$INPUT" | grep -qiE '"tool_?[nN]ame"\s*:\s*"(execute|bash|shell|powershell|run_in_terminal|runInTerminal)[^"]*"' || exit 0
+# Only inspect shell-type tools below; let everything else through. The tool name may sit under toolName, tool_name,
+# tool or name depending on the client; a payload with a "command" field is a shell call whatever it is named.
+if ! echo "$INPUT" | grep -qiE '"(tool_?name|tool|name)"\s*:\s*"[^"]*(execute|bash|shell|powershell|terminal|command|cmd)[^"]*"' \
+   && ! echo "$INPUT" | grep -qE '"command"\s*:'; then exit 0; fi
+deny() { # message -> JSON deny on stdout (clients that read JSON) and exit 2 (clients that read the exit code)
+  printf '{"permissionDecision":"deny","permissionDecisionReason":"%s"}\n' "$(printf '%s' "$1" | sed 's/"/\\"/g')"
+  echo "$1" >&2; exit 2; }
 
 DENY_PATTERNS=(
   # --- git: agents are read-only on git; the user commits at COMMIT POINTs (AGENT-PROTOCOL.md section 5)
@@ -40,8 +46,7 @@ DENY_PATTERNS=(
 )
 for p in "${DENY_PATTERNS[@]}"; do
   if echo "$INPUT" | grep -qiE "$p"; then
-    echo "BLOCKED by .github/hooks/guard.sh: matches '$p'. Maintenance agents may not run this; do it manually if intended." >&2
-    exit 2
+    deny "BLOCKED by .github/hooks/guard.sh: matches '$p'. Maintenance agents may not run this; do it manually if intended."
   fi
 done
 
@@ -53,7 +58,7 @@ if [ -f "$RULES" ]; then
       "- command: "*)
         rx="${line#- command: }"; rx="${rx%%#*}"; rx="$(echo "$rx" | sed 's/[[:space:]]*$//')"
         if echo "$INPUT" | grep -qiE -e "$rx"; then
-          echo "BLOCKED by AGENT-RULES.md hard boundary (command: $rx)." >&2; exit 2
+          deny "BLOCKED by AGENT-RULES.md hard boundary (command: $rx)."
         fi;;
     esac
   done < <(grep -E '^- command: ' "$RULES")
