@@ -161,10 +161,10 @@ real repository.
 
 ## 6. Limits worth knowing
 
-- Hooks are a preview feature in the IntelliJ plugin. On 1.9.1 the plugin ran the hook but did not act on its verdict, so
-  there the guard is an audit log (`build/hooks-denied.log`) and the gate is the plugin's approval settings
-  (`docs/COPILOT-SETTINGS.md`) or the Copilot CLI agent, which honours denials. Newer plugin versions are expected to
-  enforce; the canary test in the same document tells you which you have.
+- Hooks are a preview feature in the IntelliJ plugin and need the editor-preview policy. Whether the plugin honours a
+  denial on a given version is a one-minute test (`docs/COPILOT-SETTINGS.md`, section 3); the guard logs every call it
+  sees, so the answer is in `build/hooks.log`. Where it is not honoured, the plugin's approval settings are the gate
+  and the Copilot CLI agent honours the hook.
 - The plugin's local harness fires four hook events (prompt submitted, before a tool, after a tool, error). There is no
   "session start" or "agent stopped" hook there, so the setup gate and the finish check are prompt-driven unless the
   Copilot CLI agent is used from the agent picker.

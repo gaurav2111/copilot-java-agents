@@ -4,6 +4,9 @@
 $ErrorActionPreference = 'Continue'
 $inputText = [Console]::In.ReadToEnd()
 if (-not $inputText) { exit 0 }
+New-Item -ItemType Directory -Force -Path build | Out-Null
+$seen = ($inputText -replace "`r?`n", ' '); if ($seen.Length -gt 600) { $seen = $seen.Substring(0, 600) }
+Add-Content -Path build/hooks.log -Value ("{0} preToolUse(guard) {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $seen)   # every call the guard sees
 
 function Deny([string]$msg) {
   $m = $msg -replace '"', '\"'

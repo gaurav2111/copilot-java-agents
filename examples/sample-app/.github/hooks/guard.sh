@@ -4,6 +4,7 @@
 # Verify on your plugin version: run a chat that asks the agent to `git push --force` and confirm it is blocked.
 set -u
 INPUT=$(cat)
+mkdir -p build; printf '%s preToolUse(guard) %s\n' "$(date '+%F %T')" "$(echo "$INPUT" | tr -d '\n' | cut -c1-600)" >> build/hooks.log   # every call the guard sees
 deny() { # message -> every verdict shape a Copilot client is known to read, on stdout; the message on stderr; exit 2
   m="$(printf '%s' "$1" | sed 's/"/\\"/g')"
   printf '{"permissionDecision":"deny","permissionDecisionReason":"%s","decision":"block","reason":"%s","continue":false,"stopReason":"%s","hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$m" "$m" "$m" "$m"

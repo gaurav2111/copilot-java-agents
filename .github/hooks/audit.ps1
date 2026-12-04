@@ -1,4 +1,4 @@
-# Hook canary, PowerShell version: appends one line per event to build/hooks.log and never blocks. Remove after the test.
+# Audit hook, PowerShell version: one line per event in build/hooks.log. Never blocks.
 $inputText = [Console]::In.ReadToEnd()
 New-Item -ItemType Directory -Force -Path build | Out-Null
 $evt = if ($env:HOOK_EVENT) { $env:HOOK_EVENT } else { 'event?' }

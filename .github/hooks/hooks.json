@@ -6,7 +6,43 @@
         "type": "command",
         "bash": "bash .github/hooks/guard.sh",
         "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File .github/hooks/guard.ps1",
-        "timeoutSec": 10
+        "timeoutSec": 10,
+        "env": {
+          "HOOK_EVENT": "preToolUse"
+        }
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "bash": "bash .github/hooks/audit.sh",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File .github/hooks/audit.ps1",
+        "timeoutSec": 10,
+        "env": {
+          "HOOK_EVENT": "postToolUse"
+        }
+      }
+    ],
+    "userPromptSubmitted": [
+      {
+        "type": "command",
+        "bash": "bash .github/hooks/audit.sh",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File .github/hooks/audit.ps1",
+        "timeoutSec": 10,
+        "env": {
+          "HOOK_EVENT": "userPromptSubmitted"
+        }
+      }
+    ],
+    "errorOccurred": [
+      {
+        "type": "command",
+        "bash": "bash .github/hooks/audit.sh",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File .github/hooks/audit.ps1",
+        "timeoutSec": 10,
+        "env": {
+          "HOOK_EVENT": "errorOccurred"
+        }
       }
     ]
   }

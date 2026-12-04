@@ -1,11 +1,14 @@
 # Plugin settings that enforce what the hook cannot (JetBrains plugin 1.9.1)
 
-Finding from the hook tests on 1.9.1-251: the plugin runs `preToolUse` hooks (the canary logs every call) but it ran
-denied commands anyway, with exit code 2 and with every JSON verdict shape. On this version the hook is an audit
-trail, not a gate: every call the guard would have denied is appended to `build/hooks-denied.log` with the time, the
-rule and the first 300 characters of the call. Read it after a session; nothing in it should be there.
+Status of the hook on 1.9.1-251: still being established. The first tests ran with a second hooks file (the canary)
+next to `hooks.json`, and the plugin appears to load only one file, so the guard was not wired while those tests ran.
+The pack now has a single `hooks.json` (guard on `preToolUse`, audit on the other events) and the guard writes one line
+to `build/hooks.log` for every call it sees, allowed or denied, so a silent run is distinguishable from a hook that
+never ran. Denied calls also go to `build/hooks-denied.log`. Section 3 is the test that decides whether the verdict is
+honoured on your plugin.
 
-Enforcement on this version comes from the plugin's own approval settings, per machine, and from the Copilot CLI agent.
+Whatever that test says, the settings below are worth setting: they are enforced by the plugin itself, per machine, and
+the Copilot CLI agent honours hook denials in any case.
 
 ## 1. Approval settings (Settings > GitHub Copilot > Chat > Auto Approve)
 
@@ -34,7 +37,9 @@ the Editor preview features policy and shows an isolation choice (Worktree or Wo
 
 ## 3. How to tell which you have
 
-Copy `examples/hooks/canary.json` and `canary.ps1` (or `canary.sh`) into `.github/hooks/`, restart, ask the agent to run
-`git status`: `build/hooks.log` fills if hooks fire. Then ask it to run `git stash`: if the command runs,
-`build/hooks-denied.log` shows the guard saw it and the plugin ignored the verdict; the settings above are the gate. If
-the agent reports it was blocked, the hook is the gate and the settings are a second line.
+Make sure `.github/hooks/` holds only `hooks.json`, `guard.sh`, `guard.ps1`, `audit.sh`, `audit.ps1` (no leftover test
+files: a second `.json` can shadow the real one). Restart the IDE, Agent mode, default agent, ask it to run `git status`.
+`build/hooks.log` must show a `preToolUse(guard)` line for that call; if it shows only `userPromptSubmitted` and
+`postToolUse`, the guard is not wired and the log tells you which file ran. Then ask it to run `git stash`: if the agent
+reports it was blocked, the hook is the gate; if the command runs while `build/hooks-denied.log` has the DENY line, the
+plugin ignored the verdict and the settings above are the gate.
