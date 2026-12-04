@@ -5,7 +5,7 @@
       {
         "type": "command",
         "bash": "bash .github/hooks/guard.sh",
-        "powershell": "bash .github/hooks/guard.sh",
+        "powershell": "powershell -NoProfile -ExecutionPolicy Bypass -File .github/hooks/guard.ps1",
         "timeoutSec": 10
       }
     ]
