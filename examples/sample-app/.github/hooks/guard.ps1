@@ -6,7 +6,11 @@ $inputText = [Console]::In.ReadToEnd()
 if (-not $inputText) { exit 0 }
 
 function Deny([string]$msg) {
-  $json = '{"permissionDecision":"deny","permissionDecisionReason":"' + ($msg -replace '"', '\"') + '"}'
+  $m = $msg -replace '"', '\"'
+  $json = '{"permissionDecision":"deny","permissionDecisionReason":"' + $m + '","decision":"block","reason":"' + $m + '","continue":false,"stopReason":"' + $m + '","hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"' + $m + '"}}'
+  New-Item -ItemType Directory -Force -Path build | Out-Null
+  $short = ($inputText -replace "`r?`n", ' '); if ($short.Length -gt 300) { $short = $short.Substring(0, 300) }
+  Add-Content -Path build/hooks-denied.log -Value ("{0} DENY {1} | {2}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $msg, $short)   # audit trail, also when the client ignores the verdict
   [Console]::Out.WriteLine($json); [Console]::Error.WriteLine($msg); exit 2 }
 
 $rules = '.github/AGENT-RULES.md'

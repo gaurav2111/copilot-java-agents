@@ -4,6 +4,11 @@
 # Verify on your plugin version: run a chat that asks the agent to `git push --force` and confirm it is blocked.
 set -u
 INPUT=$(cat)
+deny() { # message -> every verdict shape a Copilot client is known to read, on stdout; the message on stderr; exit 2
+  m="$(printf '%s' "$1" | sed 's/"/\\"/g')"
+  printf '{"permissionDecision":"deny","permissionDecisionReason":"%s","decision":"block","reason":"%s","continue":false,"stopReason":"%s","hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$m" "$m" "$m" "$m"
+  mkdir -p build; printf '%s DENY %s | %s\n' "$(date '+%F %T')" "$1" "$(echo "$INPUT" | tr -d '\n' | cut -c1-300)" >> build/hooks-denied.log   # audit trail, also when the client ignores the verdict
+  echo "$1" >&2; exit 2; }
 # --- team rules: path boundaries apply to every non-read tool (edit, create, shell) ---
 RULES=".github/AGENT-RULES.md"
 if [ -f "$RULES" ] && ! echo "$INPUT" | grep -qiE '"tool_?[nN]ame"\s*:\s*"(read|view|get|search|grep|glob|find|list|file_search|read_file|readFile|codebase)[^"]*"'; then
@@ -12,8 +17,7 @@ if [ -f "$RULES" ] && ! echo "$INPUT" | grep -qiE '"tool_?[nN]ame"\s*:\s*"(read|
     # glob -> regex: escape dots, ** -> .*, * -> [^/]*
     rx="$(printf '%s' "$g" | sed -e 's/\./\\./g' -e 's#\*\*#__DS__#g' -e 's#\*#[^/]*#g' -e 's#__DS__#.*#g')"
     if echo "$INPUT" | grep -qE -e "(^|[\"'[:space:]/=])${rx}"; then
-      printf '{"permissionDecision":"deny","permissionDecisionReason":"AGENT-RULES.md path boundary: %s"}\n' "$g"
-      echo "BLOCKED by AGENT-RULES.md hard boundary (path: $g). Agents do not modify this path." >&2; exit 2
+      deny "BLOCKED by AGENT-RULES.md hard boundary (path: $g). Agents do not modify this path."
     fi
   done < <(grep -E '^- path: ' "$RULES")
 fi
@@ -22,9 +26,6 @@ fi
 # tool or name depending on the client; a payload with a "command" field is a shell call whatever it is named.
 if ! echo "$INPUT" | grep -qiE '"(tool_?name|tool|name)"\s*:\s*"[^"]*(execute|bash|shell|powershell|terminal|command|cmd)[^"]*"' \
    && ! echo "$INPUT" | grep -qE '"command"\s*:'; then exit 0; fi
-deny() { # message -> JSON deny on stdout (clients that read JSON) and exit 2 (clients that read the exit code)
-  printf '{"permissionDecision":"deny","permissionDecisionReason":"%s"}\n' "$(printf '%s' "$1" | sed 's/"/\\"/g')"
-  echo "$1" >&2; exit 2; }
 
 DENY_PATTERNS=(
   # --- git: agents are read-only on git; the user commits at COMMIT POINTs (AGENT-PROTOCOL.md section 5)
