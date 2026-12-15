@@ -264,6 +264,7 @@ Runs: whatever the plan's next unticked step names; the agent re-runs that step'
 | `scripts/rewrite.sh` | OpenRewrite dry run or apply, per-module patch summary | `scripts/rewrite.sh <recipe> <artifact> [--apply] [--module <dir>]` |
 | `scripts/log-lint.sh` | BLOCK and WARN lines for log statements | `scripts/log-lint.sh order-service` |
 | `scripts/it-env.sh` | integration test facts: profiles, connection values, reachability, substitutes, base classes | `scripts/it-env.sh order-service` |
+| `scripts/hooks-selftest.sh` / `.ps1` | pipes known tool calls through the guard, PASS/FAIL per case, first error line on a script problem | `scripts/hooks-selftest.sh` |
 | `scripts/cve-flow.sh` | report to verdict table with the delta policy column | `scripts/cve-flow.sh xray.json --module order-service --min-severity HIGH` |
 | `java scripts/XrayToFindings.java` | Xray JSON to findings.csv, one row per artifact and CVE | `java scripts/XrayToFindings.java xray.json findings.csv --min-severity HIGH` |
 | `java scripts/CveTriage.java` | direct or transitive, resolved version, strategy per CVE | `java scripts/CveTriage.java findings.csv build/deptree.txt` |

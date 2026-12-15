@@ -2,6 +2,7 @@
 # Reads the tool call JSON from stdin; exit 2 denies. Same rules as guard.sh: git history writes, downloads and installs,
 # publish and deploy, recursive deletes outside the tree, and the '- path:' / '- command:' lines of .github/AGENT-RULES.md.
 $ErrorActionPreference = 'Continue'
+if (-not [Console]::IsInputRedirected) { [Console]::Error.WriteLine('guard.ps1 reads the tool call JSON on stdin; nothing piped. Try: scripts/hooks-selftest.ps1'); exit 0 }
 $inputText = [Console]::In.ReadToEnd()
 if (-not $inputText) { exit 0 }
 New-Item -ItemType Directory -Force -Path build | Out-Null
@@ -50,7 +51,7 @@ $deny = @(
   'rm +-[a-z]*r[a-z]* +(/|~|\.\.|\$HOME)',
   'Remove-Item[^|]* -Recurse[^|]* (C:\\|\.\.|~|\$HOME|\$env:USERPROFILE)',
   'curl[^|]*\| *(ba)?sh',
-  'chmod +-R +777',
+  'chmod +(-[a-zA-Z]+ +)*0?777( |$|")|chmod +0?777 +-[a-zA-Z]*R|icacls[^|]* /grant[^|]*(Everyone|Users|\*S-1-1-0):\(?[A-Z,]*F',
   'kubectl +(delete|apply)|helm +(install|upgrade|uninstall)|docker +push|terraform +(apply|destroy)',
   'nexus|artifactory.*(DELETE|--delete)'
 )

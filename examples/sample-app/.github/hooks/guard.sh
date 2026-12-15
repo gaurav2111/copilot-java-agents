@@ -3,6 +3,7 @@
 # Reads the tool call JSON from stdin, denies (exit 2) commands no maintenance agent should ever run.
 # Verify on your plugin version: run a chat that asks the agent to `git push --force` and confirm it is blocked.
 set -u
+if [ -t 0 ]; then echo "guard.sh reads the tool call JSON on stdin; nothing piped. Try: scripts/hooks-selftest.sh" >&2; exit 0; fi
 INPUT=$(cat)
 mkdir -p build; printf '%s preToolUse(guard) %s\n' "$(date '+%F %T')" "$(echo "$INPUT" | tr -d '\n' | cut -c1-600)" >> build/hooks.log   # every call the guard sees
 deny() { # message -> every verdict shape a Copilot client is known to read, on stdout; the message on stderr; exit 2
@@ -42,7 +43,7 @@ DENY_PATTERNS=(
   'gradle[^|]* +publish'
   'rm +-[a-z]*r[a-z]* +(/|~|\.\.|\$HOME)'  # recursive delete outside the tree
   'curl[^|]*\| *(ba)?sh'                   # pipe-to-shell installs
-  'chmod +-R +777'
+  'chmod +(-[a-zA-Z]+ +)*0?777( |$|")|chmod +0?777 +-[a-zA-Z]*R|icacls[^|]* /grant[^|]*(Everyone|Users|\*S-1-1-0):\(?[A-Z,]*F'
   'kubectl +(delete|apply)|helm +(install|upgrade|uninstall)|docker +push|terraform +(apply|destroy)'
   'nexus|artifactory.*(DELETE|--delete)'
 )

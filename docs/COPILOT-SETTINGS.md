@@ -37,7 +37,10 @@ the Editor preview features policy and shows an isolation choice (Worktree or Wo
 
 ## 3. How to tell which you have
 
-Make sure `.github/hooks/` holds only `hooks.json`, `guard.sh`, `guard.ps1`, `audit.sh`, `audit.ps1` (no leftover test
+First the guard on its own, no IDE: `scripts/hooks-selftest.sh` (Git Bash) or
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/hooks-selftest.ps1`. Every line must say PASS; a FAIL line
+with an error is a script problem on that machine and is what to report. Then make sure `.github/hooks/` holds only
+`hooks.json`, `guard.sh`, `guard.ps1`, `audit.sh`, `audit.ps1` (no leftover test
 files: a second `.json` can shadow the real one). Restart the IDE, Agent mode, default agent, ask it to run `git status`.
 `build/hooks.log` must show a `preToolUse(guard)` line for that call; if it shows only `userPromptSubmitted` and
 `postToolUse`, the guard is not wired and the log tells you which file ran. Then ask it to run `git stash`: if the agent

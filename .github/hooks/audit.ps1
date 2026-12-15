@@ -1,4 +1,5 @@
 # Audit hook, PowerShell version: one line per event in build/hooks.log. Never blocks.
+if (-not [Console]::IsInputRedirected) { exit 0 }
 $inputText = [Console]::In.ReadToEnd()
 New-Item -ItemType Directory -Force -Path build | Out-Null
 $evt = if ($env:HOOK_EVENT) { $env:HOOK_EVENT } else { 'event?' }
