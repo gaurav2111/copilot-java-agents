@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <style>
+      .t{font-size:15px;fill:#1e293b}.s{font-size:13px;fill:#475569}.h{font-size:19px;font-weight:700;fill:#0f172a}.b{font-size:15px;font-weight:700;fill:#0f172a}
+      .box{rx:8;ry:8;stroke-width:1.5}.ln{stroke:#475569;stroke-width:1.8;fill:none;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect width="1200" height="560" fill="#ffffff"/>
+  <text x="600" y="38" text-anchor="middle" class="h">One change, split by proof into what can go first and what needs review</text>
+
+  <rect x="30" y="80" width="280" height="320" class="box" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="46" y="108" class="b">Your working tree</text>
+  <text x="46" y="130" class="s">one change, many kinds of edit:</text>
+  <text x="46" y="162" class="t">formatting and import order</text>
+  <text x="46" y="188" class="t">comments and Javadoc</text>
+  <text x="46" y="214" class="t">local renames</text>
+  <text x="46" y="240" class="t">recipe-made changes</text>
+  <text x="46" y="266" class="t">new or changed tests</text>
+  <text x="46" y="292" class="t">business logic</text>
+  <text x="46" y="318" class="t">configuration and SQL</text>
+  <text x="46" y="344" class="t">dependency versions</text>
+
+  <rect x="380" y="80" width="360" height="320" class="box" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="396" y="108" class="b">Split script</text>
+  <text x="396" y="130" class="s">runs locally, no model, no tokens</text>
+  <text x="396" y="164" class="t">1. compile the base branch</text>
+  <text x="396" y="192" class="t">2. compile base plus the candidate changes</text>
+  <text x="396" y="220" class="t">3. compare the class files byte for byte</text>
+  <text x="396" y="248" class="t">4. same bytes: proven safe</text>
+  <text x="396" y="276" class="t">5. cannot prove it: needs review</text>
+  <text x="396" y="304" class="t">6. write one patch per group and print</text>
+  <text x="414" y="326" class="t">the staging command for group 1</text>
+  <text x="396" y="366" class="s" font-style="italic">The model never decides what is safe.</text>
+
+  <rect x="810" y="80" width="360" height="104" class="box" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="826" y="106" class="b">1. Proven safe</text>
+  <text x="826" y="128" class="s">identical compiled output, documentation only,</text>
+  <text x="826" y="147" class="s">recipe changes that can be reproduced</text>
+  <text x="826" y="170" class="t">Push first. Light review with the proof line.</text>
+
+  <rect x="810" y="198" width="360" height="82" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="826" y="224" class="b">2. Tests only</text>
+  <text x="826" y="246" class="s">cannot change production code; must pass</text>
+  <text x="826" y="268" class="t">Push second.</text>
+
+  <rect x="810" y="294" width="360" height="106" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="826" y="320" class="b">3. Needs review</text>
+  <text x="826" y="342" class="s">logic, configuration, SQL, dependency versions,</text>
+  <text x="826" y="361" class="s">public interfaces, log messages, annotations</text>
+  <text x="826" y="386" class="t">Own commit and pull request. Full review.</text>
+
+  <path class="ln" d="M310 240 H380"/>
+  <path class="ln" d="M740 132 H810"/>
+  <path class="ln" d="M740 240 H810"/>
+  <path class="ln" d="M740 346 H810"/>
+
+  <rect x="30" y="430" width="1140" height="100" class="box" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="46" y="458" class="b">In IntelliJ, with the Git staging area switched on</text>
+  <text x="46" y="482" class="t">You run the printed command once. The Commit window then shows the group under Staged and everything else under Unstaged.</text>
+  <text x="46" y="508" class="t">A verify step prints PASS or FAIL before you push. The agent never stages, commits or pushes.</text>
+</svg>
