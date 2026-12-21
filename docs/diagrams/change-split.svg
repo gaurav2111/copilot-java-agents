@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" font-family="Helvetica, Arial, sans-serif">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
     <style>
@@ -6,57 +6,63 @@
       .box{rx:8;ry:8;stroke-width:1.5}.ln{stroke:#475569;stroke-width:1.8;fill:none;marker-end:url(#a)}
     </style>
   </defs>
-  <rect width="1200" height="560" fill="#ffffff"/>
-  <text x="600" y="38" text-anchor="middle" class="h">One change, split by proof into what can go first and what needs review</text>
+  <rect width="1200" height="600" fill="#ffffff"/>
+  <text x="600" y="38" text-anchor="middle" class="h">The model decides what is safe to push first; scripts must agree</text>
 
-  <rect x="30" y="80" width="280" height="320" class="box" fill="#f1f5f9" stroke="#64748b"/>
+  <rect x="30" y="80" width="250" height="330" class="box" fill="#f1f5f9" stroke="#64748b"/>
   <text x="46" y="108" class="b">Your working tree</text>
   <text x="46" y="130" class="s">one change, many kinds of edit:</text>
-  <text x="46" y="162" class="t">formatting and import order</text>
-  <text x="46" y="188" class="t">comments and Javadoc</text>
-  <text x="46" y="214" class="t">local renames</text>
-  <text x="46" y="240" class="t">recipe-made changes</text>
-  <text x="46" y="266" class="t">new or changed tests</text>
-  <text x="46" y="292" class="t">business logic</text>
-  <text x="46" y="318" class="t">configuration and SQL</text>
-  <text x="46" y="344" class="t">dependency versions</text>
+  <text x="46" y="162" class="t">formatting, comments</text>
+  <text x="46" y="188" class="t">renames, refactorings</text>
+  <text x="46" y="214" class="t">log wording</text>
+  <text x="46" y="240" class="t">new or changed tests</text>
+  <text x="46" y="266" class="t">business logic</text>
+  <text x="46" y="292" class="t">configuration and SQL</text>
+  <text x="46" y="318" class="t">dependency versions</text>
 
-  <rect x="380" y="80" width="360" height="320" class="box" fill="#dcfce7" stroke="#16a34a"/>
-  <text x="396" y="108" class="b">Split script</text>
-  <text x="396" y="130" class="s">runs locally, no model, no tokens</text>
-  <text x="396" y="164" class="t">1. compile the base branch</text>
-  <text x="396" y="192" class="t">2. compile base plus the candidate changes</text>
-  <text x="396" y="220" class="t">3. compare the class files byte for byte</text>
-  <text x="396" y="248" class="t">4. same bytes: proven safe</text>
-  <text x="396" y="276" class="t">5. cannot prove it: needs review</text>
-  <text x="396" y="304" class="t">6. write one patch per group and print</text>
-  <text x="414" y="326" class="t">the staging command for group 1</text>
-  <text x="396" y="366" class="s" font-style="italic">The model never decides what is safe.</text>
+  <rect x="330" y="80" width="440" height="96" class="box" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="346" y="106" class="b">Step 1. Byte comparison (script, no tokens)</text>
+  <text x="346" y="130" class="s">compile before and after, compare the class files</text>
+  <text x="346" y="152" class="s">same bytes: cleared at once, the model never reads it</text>
 
-  <rect x="810" y="80" width="360" height="104" class="box" fill="#dcfce7" stroke="#16a34a"/>
-  <text x="826" y="106" class="b">1. Proven safe</text>
-  <text x="826" y="128" class="s">identical compiled output, documentation only,</text>
-  <text x="826" y="147" class="s">recipe changes that can be reproduced</text>
-  <text x="826" y="170" class="t">Push first. Light review with the proof line.</text>
+  <rect x="330" y="196" width="440" height="96" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="346" y="222" class="b">Step 2. The model reviews every remaining change</text>
+  <text x="346" y="246" class="s">reads each change and decides: non-business or business</text>
+  <text x="346" y="268" class="s">gives a one-line reason for each decision</text>
 
-  <rect x="810" y="198" width="360" height="82" class="box" fill="#dbeafe" stroke="#2563eb"/>
-  <text x="826" y="224" class="b">2. Tests only</text>
-  <text x="826" y="246" class="s">cannot change production code; must pass</text>
-  <text x="826" y="268" class="t">Push second.</text>
+  <rect x="330" y="312" width="440" height="98" class="box" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="346" y="338" class="b">Step 3. Scripts confirm each non-business decision</text>
+  <text x="346" y="362" class="s">tests pass, public interfaces unchanged, touched lines covered</text>
+  <text x="346" y="384" class="s">a failed check sends the change to review, whatever the model said</text>
 
-  <rect x="810" y="294" width="360" height="106" class="box" fill="#fef3c7" stroke="#d97706"/>
-  <text x="826" y="320" class="b">3. Needs review</text>
-  <text x="826" y="342" class="s">logic, configuration, SQL, dependency versions,</text>
-  <text x="826" y="361" class="s">public interfaces, log messages, annotations</text>
-  <text x="826" y="386" class="t">Own commit and pull request. Full review.</text>
+  <rect x="830" y="80" width="340" height="96" class="box" fill="#dcfce7" stroke="#16a34a"/>
+  <text x="846" y="106" class="b">Proven safe</text>
+  <text x="846" y="130" class="s">identical compiled output, documentation only</text>
+  <text x="846" y="156" class="t">Push first.</text>
 
-  <path class="ln" d="M310 240 H380"/>
-  <path class="ln" d="M740 132 H810"/>
-  <path class="ln" d="M740 240 H810"/>
-  <path class="ln" d="M740 346 H810"/>
+  <rect x="830" y="196" width="340" height="96" class="box" fill="#fef3c7" stroke="#d97706"/>
+  <text x="846" y="222" class="b">Business change</text>
+  <text x="846" y="246" class="s">logic, configuration, SQL, dependency versions</text>
+  <text x="846" y="272" class="t">Own pull request. A person reviews it.</text>
 
-  <rect x="30" y="430" width="1140" height="100" class="box" fill="#f8fafc" stroke="#94a3b8"/>
-  <text x="46" y="458" class="b">In IntelliJ, with the Git staging area switched on</text>
-  <text x="46" y="482" class="t">You run the printed command once. The Commit window then shows the group under Staged and everything else under Unstaged.</text>
-  <text x="46" y="508" class="t">A verify step prints PASS or FAIL before you push. The agent never stages, commits or pushes.</text>
+  <rect x="830" y="312" width="340" height="98" class="box" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="846" y="338" class="b">Judged safe and checked</text>
+  <text x="846" y="362" class="s">refactorings, log wording, tests</text>
+  <text x="846" y="388" class="t">Push first, with the reasons attached.</text>
+
+  <path class="ln" d="M280 128 H330"/>
+  <path class="ln" d="M770 128 H830"/>
+  <path class="ln" d="M550 176 V196"/>
+  <path class="ln" d="M770 244 H830"/>
+  <path class="ln" d="M550 292 V312"/>
+  <path class="ln" d="M770 360 H830"/>
+  <text x="778" y="120" class="s">same</text>
+  <text x="774" y="236" class="s">business</text>
+  <text x="776" y="352" class="s">agreed</text>
+
+  <rect x="30" y="440" width="1140" height="124" class="box" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="46" y="468" class="b">In IntelliJ, with the Git staging area switched on</text>
+  <text x="46" y="492" class="t">The agent prints one staging command for the two safe groups. You run it once.</text>
+  <text x="46" y="516" class="t">The Commit window then shows them under Staged and the business change under Unstaged.</text>
+  <text x="46" y="540" class="t">A verify step prints PASS or FAIL before you push. The agent never stages, commits or pushes.</text>
 </svg>
