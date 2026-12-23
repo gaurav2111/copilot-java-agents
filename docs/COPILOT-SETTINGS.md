@@ -37,7 +37,7 @@ the Editor preview features policy and shows an isolation choice (Worktree or Wo
 
 ## 3. How to tell which you have
 
-First the guard on its own, no IDE: `scripts/hooks-selftest.sh` (Git Bash) or
+First the guard on its own, no IDE: `bash scripts/hooks-selftest.sh` or
 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/hooks-selftest.ps1`. Every line must say PASS; a FAIL line
 with an error is a script problem on that machine and is what to report. Then make sure `.github/hooks/` holds only
 `hooks.json`, `guard.sh`, `guard.ps1`, `audit.sh`, `audit.ps1` (no leftover test
@@ -46,3 +46,18 @@ files: a second `.json` can shadow the real one). Restart the IDE, Agent mode, d
 `postToolUse`, the guard is not wired and the log tells you which file ran. Then ask it to run `git stash`: if the agent
 reports it was blocked, the hook is the gate; if the command runs while `build/hooks-denied.log` has the DENY line, the
 plugin ignored the verdict and the settings above are the gate.
+
+## Notes for maintainers of the agent files
+
+Every line of an agent file is sent to the model with each tool call, so notes for maintainers live here and not as
+comments in `.github/agents/*.agent.md`.
+
+- **No `tools:` line in any agent file, on purpose.** The lines `tools: ['read', 'edit', 'search', 'execute']` (planner:
+  `['read', 'search', 'execute']`) were removed because the Copilot JetBrains plugin does not reliably map the tool names
+  in that list (microsoft/copilot-intellij-feedback#1573); when the mapping fails, the agent gets no tools and starts
+  guessing. Restore a line only after verifying on your plugin version that the agent still reads files. Until then the
+  planner and the docs-writer are restricted by their instructions, not by the platform.
+- **Recipe ids, verified 2026-10-16.** The rows of `.github/RECIPES.md` (they were tables in the upgrader and migrator
+  files) were checked on that date against the recipe catalog at
+  docs.moderne.io/user-documentation/recipes/recipe-catalog. Check them again when the recipe versions are bumped.
+- **Frontmatter**: `name` and a one-sentence `description` only. The description names the task types the agent takes.

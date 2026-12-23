@@ -5,7 +5,7 @@ description: "Conventions for production Java code in this repository"
 # Production Java conventions
 
 - Match the style of the surrounding file (indentation, import order, `final` usage, Lombok or not). Do not reformat code you did not change.
-- Java level: write code valid for the lowest Java version the module compiles with (see pom `maven.compiler.release`). Do not introduce newer syntax during an upgrade PR; modernisation is a separate task.
+- Java level: write code valid for the lowest Java version the module compiles with (see the module's build file). Do not introduce newer syntax during an upgrade PR; modernisation is a separate task.
 - Null handling: follow the module's existing convention (`Optional` return types, `@Nullable` annotations, or Objects.requireNonNull). Never introduce a second convention.
 - Logging: SLF4J via the existing logger field pattern. Parameterised messages, no string concatenation, no logging of secrets or PII.
 - Exceptions: reuse the module's exception hierarchy. Do not swallow exceptions; do not wrap checked exceptions in bare `RuntimeException`.

@@ -1,9 +1,10 @@
 ---
-applyTo: "**/*.md,**/docs/**,**/*.puml,**/*.mmd"
+applyTo: "**/docs/**,**/README.md,**/MIGRATION-NOTES.md,**/*.puml,**/*.mmd"
 description: "Conventions for documentation files and diagrams"
 ---
 # Documentation conventions
 
+- These conventions do not apply to files under `.agent-work/` or `.github/`.
 - Open with two sentences: who the document is for and what question it answers. Then a table of contents only if the document exceeds ~80 lines.
 - Diagrams are Mermaid in fenced ```mermaid blocks, one question per diagram, at most ~25 nodes or ~20 messages. Quote labels with parentheses or colons. PlantUML only where the repository already uses it.
 - Name code precisely: identifiers in backticks, file path on first mention, HTTP verb plus path for endpoints, fully qualified topic/queue/table names for infrastructure.

@@ -114,10 +114,10 @@ Type `/` in Copilot chat to see these. Each one picks the right agent and asks f
 | `/unit-tests <module> | <Class, Class#method, package or all>` | Complete unit tests: every public method against every input case that applies (null, empty, blank, special characters, case, unicode, zero, negative, boundaries, duplicates, dates, enums) and every behaviour case, tracked by a case matrix tool before and after; one commit point per class. |
 | `/raise-coverage <module> <percent> <max classes>` | Ranks the riskiest untested classes and works through them one at a time with a commit point each. |
 | `/integration-tests <module> | <endpoint, flow or all>` | Integration tests without containers: your test database by connection values you set, the local Pub/Sub emulator with a topic/subscription/purge helper, in-memory or port fakes elsewhere; every substitute is a question you answer; one commit point per flow through a six-key checklist. |
-| `/add-integration-test <module> '<flow>'` | One integration test for a flow, on the narrowest Spring slice, with Testcontainers or WireMock. |
+| `/add-integration-test <module> '<flow>'` | One integration test for a flow, on the narrowest Spring slice, under the same no-container policy as `/integration-tests`. |
 | `/document <subject> \| <format>` | Sequence or flow diagrams, module README, API reference, runbook, Javadoc or ADR, every statement traced to a file. |
 | `/review-upgrade-pr <base>` | Pre-PR checklist against the pack's rules: commit hygiene, no disabled tests, no silent flags, report present. |
-| `/fix-logs <scope> [export.csv] [price] [target]` | Cleans up logging: audit first, then config levels, the mechanical recipe pass, PII removed, levels corrected, noise removed, messages refactored to stable placeholder text; one commit point per theme; bytes and $ before and after when a sink export is given. |
+| `/fix-logs <scope> [export.csv] [price] [target]` | Cleans up logging: audit first, then config levels, PII removed, the mechanical recipe pass, levels corrected, noise removed, messages refactored to stable placeholder text; one commit point per theme; bytes and $ before and after when a sink export is given. |
 | `/add-logs <module> <classes or flow>` | Adds the logs the policy says are missing: boundary completion lines, business events, outbound call summaries, exception causes, correlation id. Never changes behaviour. |
 | `/resume .agent-work/<folder>` | Continue any task in a fresh chat or on a different model, from its work files. |
 

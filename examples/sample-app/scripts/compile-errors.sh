@@ -5,6 +5,9 @@
 #   scripts/compile-errors.sh order-service        # Gradle :order-service / Maven -pl order-service -am
 #   scripts/compile-errors.sh services/order 80    # nested Gradle project -> :services:order
 # Why: agents must never read raw build output. This keeps the context small.
+# The build goes on after the first failing module, so ONE call shows every module that does not compile:
+# an "errors per module" line comes before the capped list, and file paths start at the repository root.
+# AGENT_GRADLE_FLAGS adds Gradle flags to this invocation (see scripts/lib.sh); the summary line shows them.
 set -uo pipefail
 source "$(dirname "$0")/lib.sh"; detect_build_tool
 MODULE="${1:-}"; MAX="${2:-60}"
@@ -13,25 +16,72 @@ if [ "$BUILD" = gradle ]; then
   P="$(gradle_path "$MODULE")"
   # No module: run the tasks in EVERY project (bare task names). With a module: that project only (":p:task").
   if [ -z "$P" ]; then TASKS="compileJava compileTestJava"; else TASKS="${P}:compileJava ${P}:compileTestJava"; fi
+  # --continue: projects that do not depend on a failed one are still compiled.
   # shellcheck disable=SC2086
-  OUT=$($BW -q $OFFLINE --console=plain $TASKS -x test 2>&1)
+  OUT=$($BW -q $OFFLINE --console=plain --continue $GRADLE_FLAGS $TASKS -x test 2>&1)
   STATUS=$?
   ERR_RE='\.java:[0-9]+: error:|^e: |error: |cannot find symbol|package .* does not exist|incompatible types|does not override'
 else
   # shellcheck disable=SC2086
-  OUT=$($BW -q -B $OFFLINE $(maven_pl "$MODULE") -DskipTests -Dmaven.javadoc.skip=true test-compile 2>&1)
+  OUT=$($BW -q -B $OFFLINE --fail-at-end $(maven_pl "$MODULE") -DskipTests -Dmaven.javadoc.skip=true test-compile 2>&1)
   STATUS=$?
   ERR_RE='^\[ERROR\] .*\.java:\[[0-9]+,[0-9]+\]|error: |cannot find symbol|package .* does not exist|incompatible types|does not override'
 fi
 
-if [ $STATUS -eq 0 ]; then echo "COMPILE OK${MODULE:+ ($MODULE)} [$BUILD]"; exit 0; fi
+OUT="${OUT//$'\r'/}"      # Windows tools end lines with CR LF
+if [ $STATUS -eq 0 ]; then echo "COMPILE OK${MODULE:+ ($MODULE)} [$BUILD]$FLAGS_NOTE"; exit 0; fi
 
-echo "COMPILE FAILED${MODULE:+ ($MODULE)} [$BUILD] - distinct errors (max $MAX):"
-echo "$OUT" | grep -E "$ERR_RE" \
-  | sed -E 's#^\[ERROR\] ##; s#^.*/(src/(main|test)/java/)#\1#; s#^e: file://[^ ]*/(src/)#\1#' \
-  | sort -u | head -n "$MAX"
-TOTAL=$(echo "$OUT" | grep -cE '\.java:(\[)?[0-9]+' || true)
+# The compiler prints absolute paths. The same directory can be spelled three ways: as typed, with symbolic links
+# resolved, and as a Windows path (pwd -W exists in Git Bash only).
+ROOTS="$PWD
+$(pwd -P 2>/dev/null)
+$(pwd -W 2>/dev/null)"
+
+# One pass over the build output: line 1 = errors per module, line 2 = number of error lines, then the error lines.
+PARSED=$(printf '%s\n' "$OUT" | ROOTS="$ROOTS" ERR_RE="$ERR_RE" awk '
+  BEGIN {
+    re = ENVIRON["ERR_RE"]      # from the environment: awk -v would eat the backslashes of the pattern
+    nroots = split(ENVIRON["ROOTS"], roots, "\n")
+    for (i = 1; i <= nroots; i++) { gsub(/\\/, "/", roots[i]); sub(/\/+$/, "", roots[i]); roots[i] = tolower(roots[i]) }
+  }
+  /\.java:(\[)?[0-9]+/ { total++ }
+  $0 ~ re {
+    line = $0
+    sub(/^\[ERROR\] /, "", line); sub(/^e: file:\/\//, "", line)
+    # path part = up to the first ".java:" or ".kt:"; backslashes (Windows) become slashes there only
+    cut = match(line, /\.(java|kt):/)
+    if (cut) {
+      path = substr(line, 1, cut - 1); rest = substr(line, cut)
+      gsub(/\\/, "/", path)
+      if (path ~ /^\/[A-Za-z]:\//) path = substr(path, 2)      # file:///C:/... leaves /C:/...
+      rel = ""
+      for (i = 1; i <= nroots; i++)
+        if (roots[i] != "" && index(tolower(path), roots[i] "/") == 1) { rel = substr(path, length(roots[i]) + 2); break }
+      if (rel == "" && match(path, /\/src\/(main|test)\//)) {      # outside every known root: keep module/src/...
+        head = substr(path, 1, RSTART - 1); sub(/^.*\//, "", head); rel = head substr(path, RSTART)
+      }
+      if (rel == "") rel = path
+      line = rel rest
+      if (rest ~ /^\.java:(\[)?[0-9]+/ && !(line in seen)) {
+        mod = rel; if (!sub(/\/src\/.*$/, "", mod)) mod = "(root)"
+        if (!(mod in count)) order[++nmod] = mod
+        count[mod]++
+      }
+    }
+    if (!(line in seen)) { seen[line] = 1; lines[++n] = line }
+  }
+  END {
+    s = ""; for (i = 1; i <= nmod; i++) s = s (i > 1 ? ", " : "") order[i] " " count[order[i]]
+    print s; print total + 0
+    for (i = 1; i <= n; i++) print lines[i]
+  }')
+PER_MODULE="${PARSED%%$'\n'*}"; REST="${PARSED#*$'\n'}"; TOTAL="${REST%%$'\n'*}"; ERRORS="${REST#*$'\n'}"
+[ "$ERRORS" = "$REST" ] && ERRORS=""
+
+echo "COMPILE FAILED${MODULE:+ ($MODULE)} [$BUILD]$FLAGS_NOTE - distinct errors (max $MAX):"
+[ -n "$PER_MODULE" ] && echo "--- errors per module: $PER_MODULE"
+[ -n "$ERRORS" ] && printf '%s\n' "$ERRORS" | sort -u | head -n "$MAX"
 echo "--- total error lines: $TOTAL (showing up to $MAX distinct)"
 # Non-compiler failures (plugin, dependency resolution)
-echo "$OUT" | grep -E 'Could not resolve|Could not find|Failed to execute goal|Non-resolvable|BUILD FAILURE|FAILURE: Build failed|What went wrong' -A1 | grep -v '^--$' | sort -u | head -n 10
+printf '%s\n' "$OUT" | grep -E 'Could not resolve|Could not find|Failed to execute goal|Non-resolvable|BUILD FAILURE|FAILURE: Build failed|FAILURE: Build completed|What went wrong' -A1 | grep -v '^--$' | sort -u | head -n 10
 exit $STATUS

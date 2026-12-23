@@ -5,4 +5,6 @@ argument-hint: "module from -> to - e.g. 'legacy-core junit4 -> junit5'"
 ---
 Migrate `${input:module}` from ${input:from} to ${input:to}.
 
-Phase 0 inventory and coverage check first; tell me whether characterisation tests are needed before anything else. Dry-run the recipe and show me the file list before applying. Manual residue by seam, one commit per seam. Zero remaining references at the end, old dependency removed.
+Start: `scripts/preflight.sh ${input:module} --task "migrate-${input:module}-${input:from}-to-${input:to}"`. In Phase 0 the recipe keyword is `${input:from}`, and `scripts/dep-path.sh <group:artifact of the old library> ${input:module}` shows where the old library comes from.
+
+Phase 0 inventory and coverage check first; tell me whether characterisation tests are needed before anything else. Dry-run the recipe and show me the file list before applying.

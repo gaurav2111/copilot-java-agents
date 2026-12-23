@@ -70,7 +70,9 @@ sees "blocked" and reports it. This is the difference between "please never comm
 
 ### 2.7 Scripts (`scripts/`) and recipes (`rewrite.yml`)
 
-Twenty tools, bash and single-file Java, nothing to install. They do three jobs. **Facts**: compile errors only,
+Twenty-two tools, bash and single-file Java, nothing to install. Two of them bundle the others into one call:
+`preflight.sh` at the start of a run (setup verdict, unfinished tasks, team rules, build facts, working folder) and
+`checkpoint.sh` at every commit point (compile, tests and the checks the task asks for). The tools do three jobs. **Facts**: compile errors only,
 test counts only, the dependency tree to a file, who pulls an artifact and which BOM manages it, which CVE is already
 fixed in the build, which tests exist and which cases they cover, how many log lines at which level and what they cost,
 whether the test database and the emulator answer. **Mechanical change**: `rewrite.sh` runs OpenRewrite recipe
@@ -179,8 +181,7 @@ real repository.
 
 ## 7. What to add next
 
-In order of value, from the review and the platform comparison kept in `REVIEW-2026-10-28.md` and
-`docs/CLAUDE-CODE-PARITY.md`:
+In order of value, from the platform comparison kept in `docs/CLAUDE-CODE-PARITY.md`:
 
 1. A self-test harness for the pack: every tool run against the sample with expected output, so a change to a script
    is checked in a minute.
@@ -189,7 +190,8 @@ In order of value, from the review and the platform comparison kept in `REVIEW-2
 4. A CVE accepted-risk file with expiry that the triage reads, so an accepted finding stays accepted until its date.
 5. Breaking-change prediction before a dependency bump: the API diff between the two versions, intersected with the
    classes the module uses, so the plan says "low risk" or "touches three classes" before anything changes.
-6. Java ports of the shell scripts, so the pack runs the same on Windows without Git Bash.
+6. Java ports of the shell scripts, so the pack runs on Windows without `bash` on the PATH. Today every script is
+   started as `bash scripts/<name>.sh`, which works from PowerShell and cmd once Git for Windows is installed.
 
 ---
 

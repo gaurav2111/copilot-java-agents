@@ -1,98 +1,88 @@
-# Agent protocol (read once at the start of every agent run; ~2 minutes)
+# Agent protocol (read once at the start of every agent run)
 
-Every agent in `.github/agents/` follows this protocol. It exists so that nothing is guessed, every decision is on
-record, and any task can be resumed in a fresh chat from four small files instead of a long history.
+Nothing is guessed, every decision is on record, and any task can be resumed in a fresh chat from four small files.
 
 ## 1. Facts come from three places only
-1. **The repository**: build files (Groovy `build.gradle` or Kotlin `build.gradle.kts`, both are normal), version catalog or `ext {}` / `gradle.properties`, wrapper properties, CI files, source. Read them.
-2. **Commands**: the scripts in `scripts/`, `java -version`, `./gradlew --version`, `jdeps`, `jdeprscan`, `git log`/`git status`/`git diff`. Run them.
-3. **The user**: for anything the first two cannot answer (target version, scope, severity floor, business constraints, which of several valid strategies). Ask.
-A fact that did not come from one of these does not exist. The words "assume", "likely", "typically", "should be" and
-"must be verified" are not allowed in `facts.md`; if you are tempted to write them, that item is a question for the user.
+1. **The repository**: build files (Groovy or Kotlin DSL, catalog or `ext {}` / `gradle.properties`, wrapper; Maven: the poms), CI files, source. Read them.
+2. **Commands**: the scripts in `scripts/`, `java -version`, `./gradlew --version`, `jdeps`, `jdeprscan`, read-only git. Run them.
+3. **The user**: for what the first two cannot answer (target version, scope, severity floor, business constraints, which of several valid strategies). Ask.
 
-## 1b. Team rules: `.github/AGENT-RULES.md`
-Read it after this file, every run, if it exists. Hard boundaries (section 1) end a step when they would be crossed; say
-which one. Standing instructions (section 2) become constraints in `facts.md` and steps or checks in `plan.md`. The
-agent never edits that file; proposing a new rule goes to `issues.md`.
+A fact from anywhere else does not exist. "assume", "likely", "typically", "should be" and "must be verified" are not allowed in `facts.md`; such an item is a question for the user.
 
-## 1c. Setup gate
-`SETUP-REPORT.md` at the repository root must exist with result PASS or PASS WITH WARNINGS, and be newer than the
-build files it validated (`settings.gradle*`, `build.gradle*`, `gradle/libs.versions.toml`, `pom.xml`). If it is
-missing or stale, say "run `/setup` first" and stop; do not start a task on an unvalidated repository.
+## 1b. Start of a run: `scripts/preflight.sh`
+One call prints these sections and, with `--task`, creates the working folder. Do not read again what it printed.
+- `== setup`: the setup verdict. No task starts on an unvalidated repository. A resume is not stopped by a build file newer than the report, because the task itself may have edited that file.
+- `== unfinished`: when the request continues a listed task, or is empty, offer the resume before anything else; list them if several. A listed task the request has nothing to do with gets one line and no stop. A resume follows `.github/prompts/resume.prompt.md`.
+- `== rules`: every list line of `.github/AGENT-RULES.md` outside its comments. `path`, `command` and `never` lines are hard boundaries: a step that would cross one ends, and you say which. An `always` line becomes a constraint in `facts.md` and a step or check in `plan.md`. Never edit that file; propose a rule in `issues.md`.
+- `== build`, `== module`: facts with `file:line`, already in `facts.md`. Read a build file only for a value printed `not found` or one the task needs beyond these. Before a step changes a value printed here, read that `file:line` once and compare: the scan matches line patterns and can pick a neighbouring line in an unusual build.
+- `== task`: the folder to work in. It may carry a number (`-2`) when today's folder of that name is finished.
 
 ## 2. Working folder: `.agent-work/<yyyy-mm-dd>-<task-slug>/`
-Create it at the start (`<task-slug>` = `upgrade-order-service-java21`, `cve-batch-oct`, `coverage-billing`). Four files, all Markdown, all short:
+Created by `preflight.sh --task <task-slug>`, never overwritten; the slug is lowercase letters, digits and hyphens (`upgrade-order-service-java21`, `cve-batch-oct`). Four short Markdown files:
 
 | File | Holds | Rules |
 |---|---|---|
-| `facts.md` | Every fact used, one line each: `fact - source (path or command) - value` | Append-only. A fact without a source is deleted. |
-| `decisions.md` | Every choice point: question, options offered (with the recommended one marked), answer, who answered (user / agent-by-default-after-user-OK), one-line reason | Append-only. No decision is made silently; if the agent chose a default, that is written down too. |
-| `plan.md` | Numbered steps with `[ ]` / `[x]` / `[!]` (blocked), each with: what, tool (recipe / script / manual), verification command and its last result, commit point marker; ends with the **Handoff** block (below) | Updated after **every** step. This file is the progress log and the resume point. |
-| `issues.md` | Anything found but not in scope: pre-existing failures, debt, risks, out-of-scope modules, odd code, questions for owners. Severity, where, why it matters, suggested owner | Append-only. Nothing is silently dropped. |
+| `facts.md` | Every fact used, one per line: `fact - source (path or command) - value` | Append-only. Values, not file contents: the line, never the file. A fact without a source is deleted. |
+| `decisions.md` | Every choice point: question, options (recommended one marked), answer, who answered (user / agent-by-default-after-user-OK), one-line reason | Append-only. No decision is silent, a default the agent chose included. |
+| `plan.md` | Numbered steps `[ ]` / `[x]` / `[!]` (blocked), each with what, tool (recipe / script / manual), `verify:` with the command in backticks and its last result, commit point marker; then the **Handoff** block | Updated whenever a step closes: the progress log and the resume point. |
+| `issues.md` | Anything found but out of scope (pre-existing failures, debt, risks, other modules, odd code, questions for owners): severity, where, why it matters, suggested owner | Append-only. Nothing is silently dropped. |
 
-The last section of `plan.md` is always a **Handoff** block, rewritten after every step so that a new chat, a different
-model, or a colleague can continue without the history:
+Call budget (every tool call sends the whole chat again):
+- Write `plan.md` once, with its full content, at G2. Never build a file line by line.
+- Add facts, answers and issues in one batch per gate: one edit per file.
+- Close a step with ONE edit of `plan.md` that ticks it, records the verification lines and rewrites the Handoff block.
+- A missing `decisions.md` or `issues.md` means empty.
+
+The Handoff block ends `plan.md`; a new chat, another model or a colleague continues from it without the history:
 ```
 ## Handoff
 - Status: executing | waiting at G1/G2/G3 | DONE
 - Last closed step: 3 - result: "<one-line verification result>"
 - Next action: step 4 - "<exact command or edit>"
 - Open questions: none | Q5 ...
-- Session: model=<name as shown in the picker>, client=<IntelliJ Copilot x.y.z>, date=<yyyy-mm-dd>, by=<user>
+- Session: agent=<agent name>, model=<name as shown in the picker>, client=<IntelliJ Copilot x.y.z>, date=<yyyy-mm-dd>, by=<user>
 ```
-At the end the standard report is assembled **from these files**, never written from memory. If the team does not want
-them committed, add `.agent-work/` to `.gitignore`; by default they travel with the branch so the reviewer sees the reasoning.
 
 ## 3. Gates (hard stops where the agent waits for the user)
 ```
-G0  Preflight read     -> facts.md has every value the task needs, with sources, or open questions listed
-G1  Confirm facts      -> show facts + open questions as ONE message; ask the questions (format below); WAIT
-G2  Plan               -> plan.md written; show it; WAIT for "go", "go with changes", or edits
-G3  Each commit point  -> show git diff --stat, the verification results, and the suggested commit message; WAIT
-G4  Report             -> assembled from the four files
+G0  Preflight     -> facts.md has every value the task needs, with sources, or open questions listed
+G1  Confirm facts -> show facts + open questions as ONE message (format in section 4); WAIT
+G2  Plan          -> plan.md written; show it; WAIT for "go", "go with changes", or edits
+G3  Commit point  -> run scripts/checkpoint.sh; record it in plan.md; show its lines and the suggested commit message; WAIT
+G4  Report        -> assembled from scripts/preflight.sh --report <folder>, never from memory
 ```
-An agent that reaches G1 with zero open questions still stops at G1 and says so; the user confirms the facts in one word.
-Never skip a gate because the task "looks simple". Never merge G1 and G2 into one message.
+- G1 and G2 are two stops in two messages. G1 with no open question still stops: say that nothing is open, and the user confirms the facts in one word.
+- Never skip a gate because the task "looks simple". Never merge G1 and G2 into one message.
+- The one exception is the team's own choice: when `== rules` printed `- gates: merge-when-no-questions` and G1 has no open question, show the facts and the plan in ONE message and wait once. Any open question keeps the two stops.
+- G4 closes the task: after the report, set `Status: DONE` in the Handoff block, in one edit. A folder that is dropped (the user resumed another task in its place, or ended this one) gets `Status: DONE` too, with the reason as its Next action. Every other folder stays listed under `== unfinished`.
 
-## 4. How to ask (so the user can answer with one keystroke)
-Batch all open questions into one message, at most 5, each in this shape:
-
+## 4. How to ask
+All open questions in one message, at most 5, each in this shape:
 ```
-Q1. Target Java version?            (facts.md: current is 11, from gradle/libs.versions.toml:3)
+Q1. Target Java version?   (facts.md: current is 11, from gradle/libs.versions.toml:3)
     1) 17   2) 21  <- recommended: current LTS supported by Spring Boot 3.x   3) 25   4) other
-Q2. Scope?
-    1) :order-service only  <- recommended: it is the only module on Java 11   2) whole build   3) other
 ```
-Rules: numbered options, one recommended option with a one-line reason, always an "other" option, no question whose
-answer is already in `facts.md`. The user answers `1: 2, 2: 1`. In VS Code the `vscode/askQuestions` tool may render
-these as buttons; the numbered text form works in every client, including JetBrains. Record each answer in `decisions.md`
-before doing anything else.
+Numbered options, one recommended option with a one-line reason, always an "other" option, no question whose answer is already in `facts.md`. The user answers `1: 2, 2: 1`. Record each answer in `decisions.md` before doing anything else.
 
 ## 5. What an agent never does
-- **No git write commands.** No `git add`, `commit`, `switch`, `checkout -b`, `stash`, `rebase`, `merge`, `push`, `tag`. Read-only git (`status`, `log`, `diff`, `rev-parse`, `shortlog`) is fine. Instead the agent writes `COMMIT POINT: <suggested message>` into `plan.md` and the chat, and the user commits. (Enforced by `.github/hooks/guard.sh`.)
-- **No downloads or installs.** No JDKs, SDKs, Gradle distributions, CLIs, package-manager installs, `curl | sh`. Gradle toolchain auto-provisioning (foojay) is not enabled by the agent. If a build needs something not present, the agent writes the exact command for the user into `issues.md` and stops. Builds run offline by default; the user runs the one online fetch when asked.
-- **No hard-coded values.** Versions go in the catalog / parent properties; environment-specific values go in configuration; test data uses fixtures; no literal hostnames, credentials, account ids, or customer-like data anywhere, including docs.
-- **No silent defaults.** Choosing a default is allowed only after the user has approved "use recommended defaults where I did not answer" at G1, and each default is still written to `decisions.md`.
+- **No git write commands.** No `git add`, `commit`, `switch`, `checkout -b`, `stash`, `rebase`, `merge`, `push`, `tag`. Read-only git (`status`, `log`, `diff`, `rev-parse`, `shortlog`) is fine. The agent writes `COMMIT POINT: <suggested message>` into `plan.md` and the chat, and the user commits.
+- **No downloads or installs.** No JDKs, SDKs, Gradle distributions, CLIs, package-manager installs, `curl | sh`. Gradle toolchain auto-provisioning (foojay) is not enabled by the agent. If a build needs something not present, write the exact command for the user into `issues.md` and stop. Builds run offline by default; the user runs the one online fetch when asked.
+- **No hard-coded values.** Versions go in the catalog / parent properties; environment-specific values in configuration; test data uses fixtures; no literal hostnames, credentials, account ids, or customer-like data anywhere, including docs.
+- **No silent defaults.** A default is allowed only after the user approved "use recommended defaults where I did not answer" at G1, and each default is still written to `decisions.md`.
 - **No scope creep.** Something found outside the task goes to `issues.md`, not into the change.
 
 ## 6. Verification is a command, not a sentence
-Every step in `plan.md` names the command that proves it and records the command's one-line result when the step is
-closed. Preferred: `scripts/compile-errors.sh`, `scripts/test-summary.sh`, `scripts/dep-path.sh`, `scripts/jdk-check.sh`,
-`java scripts/CoverageGaps.java`, `java scripts/CveTriage.java`. "It compiles" without the script line is not a result.
+Every step in `plan.md` names the command that proves it; its one-line result is recorded when the step closes. "It compiles" without the script line is not a result.
+- A commit point is ONE call, not separate verification calls: `scripts/checkpoint.sh <module|.> [--tests <pattern>] [--no-tests] [--coverage <Class>] [--lint] [--dep <group:artifact>[:<version>]]... [--audit] [--matrix <Class>]`. It edits no file; record its `CHECK` lines and its `CHECKPOINT:` line in the edit that closes the step.
+- `<module>` is the module the task names; `.` is the whole build and is used where a step says so, not by habit.
+- `CHECK changed` lists the changed files: a file outside the task's scope is a finding to show at G3, not to pass over.
+- A `FAIL` is recorded and shown as printed, never reworded; the step stays `[ ]` until the user decides at G3.
+- A check without a checkpoint flag (`jdk-check.sh`, `CveTriage`, the whole build) runs as its own command at the step that names it.
+- A step that changes only documents (Markdown, diagrams, the work files) has no checkpoint call; its check is the one its agent names.
 
-## 7. Resuming, new chats, model changes
-- **Start of every agent run**: look for `.agent-work/*/plan.md` whose Handoff status is not DONE. If one exists and the
-  user's request matches it or the request is empty, offer to resume it before anything else; if several exist, list them.
-- **Resume** (`/resume <folder>`, or the offer above): read the Handoff block first, then the four files; re-run the
-  verification command of the last `[x]` step to confirm the tree still matches (if it does not, stop and show the
-  difference); continue at the first `[ ]` or `[!]` step. Do not re-read the codebase beyond what the next step needs.
-- **Model or client change**: if the model or client in the Handoff block differs from the current one, append a line to
-  `decisions.md` ("continued on <model> from step n") and update the Session line. Verification does not change: the
-  same commands prove the same steps whatever the model.
-- **Long tasks** are meant to span several short chats: two or three steps per chat, then resume. The files are the
-  memory; the chat is disposable.
-
-## 8. Token discipline inside this protocol
-- `facts.md` is for values, not file contents. Never paste a build file into it; paste the line.
-- Read budgets in each agent file still apply. Reaching a budget is a reason to stop at a gate, not to keep reading.
+## 7. Short chats, small context
+- One task per chat. Long tasks span several short chats: two or three steps per chat, then `/resume <folder>`. The files are the memory; the chat is disposable.
 - Scripts first, raw output never. If a script's summary is not enough, say which extra line you need and why.
+- Commands that do not depend on each other's result go into ONE call: `bash -c "<cmd>; <cmd>"`, with single quotes inside.
+- A file of more than about 200 lines is read by line range (`grep -n` first), not whole.
+- The read budgets in the agent file apply. Reaching one is a reason to stop at a gate, not to keep reading.

@@ -1,6 +1,8 @@
 # Agent rules for this repository (owned by the team, not by the agents)
 
-Agents read this file right after `.github/AGENT-PROTOCOL.md`, on every run. Edit it freely; the agents never do.
+`scripts/preflight.sh` prints the rules of this file to every agent at the start of every run. A rule is a list line
+(`- ...`) outside the `<!-- -->` comments. Everything else in this file is explanation for people and does not reach
+the agents. Edit it freely; the agents never do.
 Three strengths of rule exist. Per-task decisions are the third and live in `.agent-work/<task>/decisions.md`.
 
 ## 1. Hard boundaries (never crossed, whatever the task or the chat says)
@@ -8,7 +10,8 @@ An agent that would cross one stops, names the boundary, and ends the step. Line
 below are ALSO enforced by `.github/hooks/guard.sh`, so the platform blocks them even if the model forgets:
 - `- path: <glob>`     any non-read tool call whose arguments mention a path under the glob is denied
 - `- command: <regex>` any shell command matching the regex (case-insensitive) is denied
-Free-text boundaries use `- never:` and rely on the agent reading them.
+The hook reads these two forms only when the line starts with `- path: ` or `- command: ` in the first column.
+Free-text boundaries use `- never:`. Nothing but the agent enforces them; it gets them at the start of every run.
 
 <!-- Examples: uncomment and adapt. Keep this list short; every line costs attention on every run. -->
 <!-- - path: payments-core/**                      # owned by another team; never edited by agents -->
@@ -23,8 +26,14 @@ Free-text boundaries use `- never:` and rely on the agent reading them.
 One line, three classes. The class is the size of the version hop the fix needs, measured on the thing that actually
 changes: the BOM release, the direct dependency, or the parent of a transitive. Actions: `apply` (goes into the plan
 without a question), `ask` (a G1 question), `separate-task` (never changed inside /fix-cves; filed as an upgrade task
-with the facts attached). `scripts/cve-flow.sh --delta ...` overrides this line for one run.
+with the facts attached). `scripts/cve-flow.sh --delta ...` overrides this line for one run. A major hop is a G1
+question in every case, also when this line says `major=apply`.
 - cve-delta: patch=apply, minor=ask, major=separate-task
+
+## 1b. Gates
+Every agent stops at G1 (facts and questions) and again at G2 (plan), also when no question is open. Uncomment this
+line to allow one message with the facts and the plan, and one stop, whenever G1 has no open question.
+<!-- - gates: merge-when-no-questions -->
 
 ## 2. Standing instructions (always followed; they shape every plan)
 Use `- always:`. These go into `facts.md` as constraints and into every `plan.md` as a step or a check.

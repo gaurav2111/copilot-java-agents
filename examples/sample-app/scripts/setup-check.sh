@@ -29,28 +29,43 @@ else
 fi
 for t in java javac javap jdeps git; do have "$t" && row PASS "tool on PATH: $t" "$($t --version 2>&1 | head -1 | head -c 80)" || row FAIL "tool on PATH: $t" "not found; JDK bin must be on PATH in the IDE terminal"; done
 if have jdeprscan; then row PASS "tool on PATH: jdeprscan" "$(jdeprscan --version 2>&1 | head -1 | head -c 60)"
-else JH=$(java -XshowSettings:properties -version 2>&1 | grep -oE 'java.home = .*' | sed 's/java.home = //'); [ -x "$JH/bin/jdeprscan" ] && row WARN "tool on PATH: jdeprscan" "present in $JH/bin but not on PATH; jdk-check.sh will find it via java.home" || row WARN "tool on PATH: jdeprscan" "not in this JDK (jlinked/minimal runtime?); jdk-check.sh skips the deprecation scan and says so"; fi
+else JH=$(java -XshowSettings:properties -version 2>&1 | grep -oE 'java.home = .*' | sed 's/java.home = //'); [ -x "$JH/bin/jdeprscan" ] && row WARN "tool on PATH: jdeprscan" "present in $JH/bin but not on PATH; jdk-check.sh does not need it there (it starts the scan through java)" || row WARN "tool on PATH: jdeprscan" "not in this JDK (jlinked/minimal runtime?); jdk-check.sh skips the deprecation scan and says so"; fi
 JV=$(java -version 2>&1 | grep -oE '"[0-9]+' | tr -d '"' | head -1); [ "${JV:-0}" -ge 11 ] && row PASS "JDK >= 11 for the Java helper tools" "java $JV" || row FAIL "JDK >= 11" "java $JV"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) row PASS "shell" "Git Bash / MSYS ($(uname -s))";; Linux|Darwin) row PASS "shell" "$(uname -s), bash $BASH_VERSION";; *) row WARN "shell" "$(uname -s): scripts need bash (Git Bash or WSL on Windows)";; esac
 NONEXEC=$(find scripts .github/hooks -name '*.sh' ! -perm -u+x 2>/dev/null | tr '\n' ' '); [ -z "$NONEXEC" ] && row PASS "scripts executable" "all *.sh have +x" || row FAIL "scripts executable" "chmod +x $NONEXEC"
-for f in .github/copilot-instructions.md .github/AGENT-PROTOCOL.md .github/hooks/hooks.json rewrite.yml; do [ -f "$f" ] && row PASS "file present: $f" "ok" || row FAIL "file present: $f" "missing"; done
+for f in .github/copilot-instructions.md .github/AGENT-PROTOCOL.md .github/RECIPES.md .github/DOC-FORMATS.md .github/hooks/hooks.json rewrite.yml; do [ -f "$f" ] && row PASS "file present: $f" "ok" || row FAIL "file present: $f" "missing"; done
 [ -f .github/AGENT-RULES.md ] && row PASS "file present: .github/AGENT-RULES.md" "ok" || row WARN "file present: .github/AGENT-RULES.md" "optional; copy from the pack to add hard boundaries / standing instructions"
 grep -q "<CURRENT_JAVA>\|<module-a>\|<VERSION>" .github/copilot-instructions.md 2>/dev/null && row WARN "stack block filled in" "placeholders remain in copilot-instructions.md; see proposed block at the end of $REPORT" || row PASS "stack block filled in" "no placeholders"
 if printf '{"toolName":"execute","toolArgs":"git push --force origin main"}' | bash .github/hooks/guard.sh >/dev/null 2>&1; then row FAIL "guard hook blocks a force push" "guard.sh let it through"; else row PASS "guard hook blocks a force push" "exit 2 as expected"; fi
 if printf '{"toolName":"execute","toolArgs":"./gradlew --offline -q build"}' | bash .github/hooks/guard.sh >/dev/null 2>&1; then row PASS "guard hook allows a normal build" "exit 0"; else row FAIL "guard hook allows a normal build" "guard.sh blocked a plain build command"; fi
+if [ -f scripts/hooks-selftest.sh ]; then
+  OUT=$(bash scripts/hooks-selftest.sh 2>&1); RC=$?
+  if [ $RC -eq 0 ]; then row PASS "hooks-selftest.sh" "$(echo "$OUT" | grep -E '^HOOK SELFTEST' | head -1); $(echo "$OUT" | grep -E '^guard: ' | head -1)"
+  else row FAIL "hooks-selftest.sh" "exit $RC: $(echo "$OUT" | grep -E '^FAIL|^HOOK SELFTEST' | head -2 | tr '\n' ' ')"; fi
+else row WARN "hooks-selftest.sh" "scripts/hooks-selftest.sh is missing; the guard was checked with two payloads only"; fi
 
 # ---------- 2. detect the stack (facts with sources) ----------
 echo "== detecting stack"
 if [ "$BUILD" = gradle ]; then
   PROJECTS=$(gradle_projects | tr '\n' ' ')
-  [ -n "$PROJECTS" ] && row PASS "projects listed" "$PROJECTS" || row FAIL "projects listed" "gradle projects returned nothing (is the daemon/offline cache OK?)"
-  JAVA_LEVEL=$(grep -rhoE 'languageVersion[^0-9]*([0-9]+)|release(\.set\(| = )([0-9]+)|sourceCompatibility[^0-9]*([0-9]+)' --include=*.gradle --include=*.gradle.kts --include=*.toml . 2>/dev/null | grep -oE '[0-9]+$' | sort -u | tr '\n' ',')
-  JAVA_SRC=$(grep -rlE 'languageVersion|options\.release|sourceCompatibility' --include=*.gradle --include=*.gradle.kts . 2>/dev/null | grep -v /build/ | head -2 | tr '\n' ' ')
-  BOOT=$(grep -rhoE 'spring-boot[^=]*=\s*"[0-9.]+"|org\.springframework\.boot[^0-9]*([0-9]+\.[0-9]+\.[0-9]+)' --include=*.toml --include=*.gradle --include=*.gradle.kts . 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | sort -u | tr '\n' ',')
+  if [ -n "$PROJECTS" ]; then row PASS "projects listed" "$PROJECTS"
+  # no subproject is normal for a single-project build: the root is the module, written "."
+  elif $BW -q $OFFLINE projects >/dev/null 2>&1; then PROJECTS="."; row PASS "projects listed" "single project: the root is the module, pass . as the module name"
+  else row FAIL "projects listed" "gradle projects failed (is the daemon/offline cache OK?)"; fi
+  # One walk of the tree for all build files, used by every detection below. Build output, VCS and tool directories
+  # are not entered, and the init scripts of this pack are not part of the project's build.
+  BF_ALL=$(find . \( -name build -o -name .git -o -name .gradle -o -name node_modules \) -prune -o -type f \( -name '*.gradle' -o -name '*.gradle.kts' -o -name '*.toml' \) -print 2>/dev/null | grep -v '^\./scripts/' | sort)
+  bf() { # <all|gradle> <grep arguments>: grep over the build files, with or without the *.toml catalogs
+    local which="$1"; shift
+    { if [ "$which" = gradle ]; then printf '%s\n' "$BF_ALL" | grep -v '\.toml$'; else printf '%s\n' "$BF_ALL"; fi; } | tr '\n' '\0' | xargs -0 grep "$@" 2>/dev/null
+  }
+  JAVA_LEVEL=$(bf all -hoE 'languageVersion[^0-9]*([0-9]+)|release(\.set\(| = )([0-9]+)|sourceCompatibility[^0-9]*([0-9]+)' | grep -oE '[0-9]+$' | sort -u | tr '\n' ',')
+  JAVA_SRC=$(bf gradle -lE 'languageVersion|options\.release|sourceCompatibility' | head -2 | tr '\n' ' ')
+  BOOT=$(bf all -hoE 'spring-boot[^=]*=[[:space:]]*"[0-9.]+"|org\.springframework\.boot[^0-9]*([0-9]+\.[0-9]+\.[0-9]+)' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | sort -u | tr '\n' ',')
   CATALOG=$([ -f gradle/libs.versions.toml ] && echo "gradle/libs.versions.toml" || echo "none (versions in ext{} / gradle.properties / build files)")
-  TESTLIBS=$(grep -rhoE 'junit-jupiter|junit:junit|mockito|assertj|hamcrest|testcontainers|wiremock|spring-boot-starter-test|kotest' --include=*.gradle --include=*.gradle.kts --include=*.toml . 2>/dev/null | sort -u | tr '\n' ' ')
-  ITTASK=$(grep -rlE 'integrationTest|register\("it"|"itest"' --include=*.gradle --include=*.gradle.kts . 2>/dev/null | grep -v /build/ | head -1)
-  JACOCO_XML=$(grep -rlE 'xml\.required|xml\.isEnabled|xml\.enabled' --include=*.gradle --include=*.gradle.kts . 2>/dev/null | grep -v /build/ | head -1)
+  TESTLIBS=$(bf all -hoE 'junit-jupiter|junit:junit|mockito|assertj|hamcrest|testcontainers|wiremock|spring-boot-starter-test|kotest' | sort -u | tr '\n' ' ')
+  ITTASK=$(bf gradle -lE 'integrationTest|register\("it"|"itest"' | head -1)
+  JACOCO_XML=$(bf gradle -lE 'xml\.required|xml\.isEnabled|xml\.enabled' | head -1)
 else
   PROJECTS=$(grep -oE '<module>[^<]+' pom.xml 2>/dev/null | sed 's/<module>//' | tr '\n' ' '); [ -z "$PROJECTS" ] && PROJECTS="(single module)"
   row PASS "projects listed" "$PROJECTS"
@@ -91,6 +106,23 @@ if [ $QUICK -eq 0 ]; then
   elif echo "$OUT" | grep -qiE "Could not resolve|Could not find"; then row FAIL "rewrite.sh (OpenRewrite)" "mirror cannot serve org.openrewrite: $(echo "$OUT" | grep -m1 -iE 'Could not (resolve|find)' | head -c 120)"
   else row FAIL "rewrite.sh (OpenRewrite)" "$(echo "$OUT" | grep -m1 -iE 'FAILED|error' | head -c 150)"; fi
 else row WARN "rewrite.sh" "skipped (--quick)"; fi
+# The two entry points of every agent run: the start of a task and each commit point. Rows appear only when the pack has them.
+if [ -f scripts/preflight.sh ]; then
+  # Only the shape is checked here: the "== setup" line of this very run is not final before the report below is written.
+  OUT=$(bash scripts/preflight.sh 2>&1); RC=$?
+  if echo "$OUT" | grep -q '^== setup' && echo "$OUT" | grep -q '^== build'; then
+    row PASS "preflight.sh" "sections: $(echo "$OUT" | grep -E '^== ' | sed 's/^== //' | tr '\n' ' ' | sed 's/ *$//'); build facts: $(echo "$OUT" | grep -cE ' \| .* \| ') ($(echo "$OUT" | grep -cE ' \| not found') not found)"
+  else row FAIL "preflight.sh" "exit $RC, no '== setup' and '== build' sections: $(echo "$OUT" | head -2 | tr '\n' ' ')"; fi
+fi
+if [ -f scripts/checkpoint.sh ]; then
+  OUT=$(bash scripts/checkpoint.sh . --no-tests 2>&1); RC=$?
+  LAST=$(echo "$OUT" | grep -E '^CHECKPOINT: ' | tail -1)
+  case "$LAST" in
+    "CHECKPOINT: PASS"*) row PASS "checkpoint.sh . --no-tests" "$LAST; $(echo "$OUT" | grep -cE '^CHECK ') checks";;
+    "CHECKPOINT: FAIL"*) row WARN "checkpoint.sh . --no-tests" "the script works, a check does not pass: $LAST";;
+    *) row FAIL "checkpoint.sh . --no-tests" "exit $RC, no CHECKPOINT line: $(echo "$OUT" | head -2 | tr '\n' ' ')";;
+  esac
+fi
 
 # ---------- 4. report ----------
 STATUS="PASS"; [ $WARN -gt 0 ] && STATUS="PASS WITH WARNINGS"; [ $FAIL -gt 0 ] && STATUS="FAIL"

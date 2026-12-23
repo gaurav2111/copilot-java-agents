@@ -58,7 +58,11 @@ project id, bucket, topic or credential.
 `AbstractIntegrationTest` (template in `examples/test-support/`): `@SpringBootTest`, `@ActiveProfiles("test")`, the run
 id, the helpers as beans, the emulator host from the environment. Written once after a go, reused by every IT in the
 module, so the Spring context is built once per configuration. Each IT is `<Flow>IT`, in the module's integration
-source set or `integrationTest` task (Maven: failsafe), and passes in any order.
+source set or `integrationTest` task (Maven: failsafe), and passes in any order and in parallel with the others.
+Avoid a `@MockitoBean` (or `@MockBean`) per test class: each distinct set forks the Spring context cache. Declare a
+substitute the answers allow once, in the base class or a shared `@TestConfiguration`.
+A flow that one layer proves uses the narrowest Spring slice instead (`@WebMvcTest`, `@DataJpaTest`, `@JsonTest`,
+`@RestClientTest`); the base class is for flows that cross layers.
 
 ## 7. Flow checklist (what "complete" means for one flow)
 

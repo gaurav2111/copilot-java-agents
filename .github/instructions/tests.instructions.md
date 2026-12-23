@@ -8,6 +8,7 @@ description: "Conventions for unit and integration tests"
 - One test class per production class: `FooService` -> `FooServiceTest` (unit, `test` task) and `FooServiceIT` (integration, `integrationTest` task or the module's equivalent source set; Maven: failsafe).
 - Same package as the class under test. Method names describe behaviour: `placeOrder_rejectsNegativeQuantity`, or `should...` if the module already uses that.
 - Mirror an existing good test in the same module before writing a new one. Copy its setup pattern, not a generic template.
+- Integration tests follow `.github/INTEGRATION-TEST-POLICY.md`.
 
 ## Unit tests
 - JUnit 5 + Mockito (`@ExtendWith(MockitoExtension.class)`) + AssertJ. No Hamcrest, no JUnit 4 imports, no PowerMock.
@@ -16,12 +17,6 @@ description: "Conventions for unit and integration tests"
 - Assert outcomes, not interactions, unless the interaction is the contract (e.g. an event was published). Avoid `verifyNoMoreInteractions` by default.
 - Fixed clocks and seeded randomness. No `Thread.sleep`. No real network, filesystem, or database in a unit test.
 - Test data: small builders or factory methods in `src/test/java/.../support`. No real customer data, hostnames, or credentials.
-
-## Integration tests
-- Use the narrowest Spring slice that proves the behaviour: `@WebMvcTest`, `@DataJpaTest`, `@JsonTest`, `@RestClientTest` before `@SpringBootTest`.
-- External systems via Testcontainers or WireMock, never a shared environment. Containers are static and reused across the class.
-- `@SpringBootTest` classes share one context configuration where possible; avoid `@MockBean` / `@MockitoBean` sprawl that forks the context cache.
-- Each IT cleans up what it created. Tests must pass in any order and in parallel.
 
 ## Hard rules
 - Never `@Disabled` a failing test, never loosen an assertion, never catch and ignore to make it green. Report it.

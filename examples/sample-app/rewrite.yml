@@ -95,7 +95,7 @@ description: >
   unnecessary isDebugEnabled guards removed, toString() stripped from arguments, catch-block levels. This is
   Slf4jBestPractices without WrapExpensiveLogStatementsInConditionals: that recipe wraps INFO calls in isInfoEnabled()
   guards, which is clutter at the production level; an expensive argument is removed or moved to DEBUG by hand instead.
-  Used by the log-engineer agent as Phase 1. Artifact: org.openrewrite.recipe:rewrite-logging-frameworks (MSAL).
+  Used by the log-engineer agent for the recipe pass of /fix-logs. Artifact: org.openrewrite.recipe:rewrite-logging-frameworks (MSAL).
 recipeList:
   - org.openrewrite.java.logging.ArgumentArrayToVarargs
   - org.openrewrite.java.logging.slf4j.LoggersNamedForEnclosingClass

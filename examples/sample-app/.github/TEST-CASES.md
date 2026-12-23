@@ -1,8 +1,8 @@
 # Test case catalogue (read by the test-engineer for `/unit-tests`; `scripts/TestMatrix.java` uses the same keys)
 
-A unit test suite is complete when every public method has been exercised against every case class that applies to
-its parameters and its behaviour, and every case that does not apply is listed with the reason. The keys below are
-what the matrix tool prints; a test "covers" a key when it feeds that kind of input and asserts the outcome.
+A unit test suite is complete when every public method has been exercised against every case class that applies to its parameters
+and its behaviour, and every case that does not apply is listed with the reason. A test "covers" a key when it feeds that kind of
+input and asserts the outcome. The matrix tool prints these keys with a legend; `/unit-tests` reads this file from section 3 on, so keep sections 3 and 4 last.
 
 ## 1. Cases by parameter type
 
@@ -52,5 +52,5 @@ what the matrix tool prints; a test "covers" a key when it feeds that kind of in
 - A case that does not apply is one line in the test class, in this exact form so the matrix tool can read it:
   `// not applicable: <method> <key> [<key>...] - <reason>` (inside a block comment: ` * not applicable: get empty newline - the route does not match`).
   The tool then reports those keys as `n/a` instead of `missing`.
-- The matrix tool marks a key `+` when a test that calls the method also mentions that case; that is a hint, not proof.
+- The matrix tool lists a key under `covered:` when a test that calls the method also mentions that case; that is a hint, not proof.
   Confirm by reading only those tests. Tests of an `@ExceptionHandler` are found through the exception type they throw.

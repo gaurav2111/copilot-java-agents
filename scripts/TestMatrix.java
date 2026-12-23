@@ -7,32 +7,45 @@ import java.util.stream.*;
 /**
  * Case matrix for unit tests: public methods x applicable input/behaviour cases x what the existing tests already
  * mention. Keys and their meaning are in .github/TEST-CASES.md. Heuristic by design (regular expressions, no compiler),
- * so '+' means "a test that calls this method also mentions this case", which the agent confirms by reading only those
- * tests; '-' means no such test exists.
+ * so "covered" means "a test that calls this method also mentions this case", which the agent confirms by reading only
+ * those tests; "missing" means no such test exists.
  *
  * Usage (JDK 11+, no build):
- *   java scripts/TestMatrix.java <module> [Class | Class#method | com.pkg.name] [--csv out.csv] [--all] [--private]
- *   java scripts/TestMatrix.java order-service                       # every class under src/main/java
- *   java scripts/TestMatrix.java order-service OrderService          # one class
+ *   java scripts/TestMatrix.java <module> [Class | Class#method | com.pkg.name] [--csv out.csv] [--all] [--private] [--no-legend]
+ *   java scripts/TestMatrix.java order-service                       # every class under src/main/java, one line per class
+ *   java scripts/TestMatrix.java order-service com.example.order     # one package, one line per class
+ *   java scripts/TestMatrix.java order-service OrderService          # one class, one line per method
  *   java scripts/TestMatrix.java order-service OrderService#cancel   # one method
- *   java scripts/TestMatrix.java order-service com.acme.order        # one package
- *   --all: also list methods whose cases are all covered; --private: include private methods
- * Output: summary line, then per class the test file found and per method "covered" and "missing" keys. Skips
- * getters/setters/equals/hashCode/toString, main, constructors, interfaces and test sources.
+ *   --all: also list what has nothing missing; --private: include private methods; --no-legend: rows without the legend
+ * Output for a module or package: summary line, then the 30 classes with the most missing cases as
+ *   <Class> | methods <n> | missing <n> | test <file or NONE>
+ * and the path of the full matrix, written to build/test-matrix.csv (or to --csv). Output for a class or method:
+ * summary line, the test file found, per method the "covered" and "missing" keys, then one "legend:" line per key
+ * shown. Skips getters/setters/equals/hashCode/toString, main, constructors, interfaces and test sources.
  */
 public class TestMatrix {
     static final Pattern METHOD = Pattern.compile(
         "(?m)^[ \\t]*((?:public|protected|private|static|final|synchronized|abstract|default|native)\\s+)*(?:<[^>]+>\\s+)?([\\w$.<>\\[\\],?\\s]+?)\\s+(\\w+)\\s*\\(([^)]*)\\)\\s*(?:throws\\s+[\\w.,\\s]+)?\\s*\\{");
     static final Set<String> SKIP_NAMES = new HashSet<>(Arrays.asList("equals", "hashCode", "toString", "main", "clone", "finalize"));
+    // String literal, written without an alternative inside the repetition and with possessive quantifiers: the usual
+    // (?:\\.|[^"\\])* form recurses once per character and ends in a StackOverflowError on one long literal.
+    static final Pattern LITERAL = Pattern.compile("\"([^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+)\"");
+    static final Pattern NOT_APPLICABLE = Pattern.compile("not applicable:\\s*(\\w+)\\s+([\\w ]+?)\\s+-\\s");
+    static final Pattern POLICY_ROW = Pattern.compile("^\\|\\s*`(\\w+)`\\s*\\|([^|]+)\\|\\s*$");
+    static final int CLASS_CAP = 30;
     static boolean ALL = false, PRIVATE = false;
 
+    /** Path as text with forward slashes, so the "/src/test/" style tests also hold on Windows. */
+    static String slash(Path p) { return p.toString().replace('\\', '/'); }
+
     public static void main(String[] args) throws IOException {
-        if (args.length == 0) { System.err.println("usage: TestMatrix <module> [Class|Class#method|package] [--csv out] [--all] [--private]"); System.exit(2); }
-        Path module = Paths.get(args[0]); String target = null; Path csv = null;
+        if (args.length == 0) { System.err.println("usage: TestMatrix <module> [Class|Class#method|package] [--csv out] [--all] [--private] [--no-legend]"); System.exit(2); }
+        Path module = Paths.get(args[0]); String target = null; Path csv = null; boolean legend = true;
         for (int i = 1; i < args.length; i++) {
             if (args[i].equals("--csv")) csv = Paths.get(args[++i]);
             else if (args[i].equals("--all")) ALL = true;
             else if (args[i].equals("--private")) PRIVATE = true;
+            else if (args[i].equals("--no-legend")) legend = false;
             else target = args[i];
         }
         Path main = module.resolve("src/main/java"); Path test = module.resolve("src/test/java");
@@ -44,21 +57,23 @@ public class TestMatrix {
             else wantClass = target;
         }
         final String fc = wantClass, fp = wantPkg;
+        final boolean perClass = wantClass == null;   // module or package target: one line per class; class or method target: one line per method
         List<Path> files;
         try (Stream<Path> s = Files.walk(main)) {
             files = s.filter(p -> p.toString().endsWith(".java"))
-                     .filter(p -> !p.toString().contains("/build/") && !p.toString().contains("/target/") && !p.toString().contains("/src/test/"))
+                     .filter(p -> isProduction(slash(p), fp))
                      .filter(p -> fc == null || p.getFileName().toString().equals(fc + ".java"))
-                     .filter(p -> fp == null || p.toString().replace('\\', '/').contains("/" + fp + "/"))
                      .sorted().collect(Collectors.toList());
         }
-        if (files.isEmpty()) { System.out.println("TEST MATRIX: no production class matched '" + target + "' under " + main); System.exit(1); }
+        if (files.isEmpty()) { System.out.println("TEST MATRIX: no production class matched '" + target + "' under " + slash(main)); System.exit(1); }
         Map<String, Path> testFiles = new HashMap<>();
         if (Files.isDirectory(test)) try (Stream<Path> s = Files.walk(test)) {
             s.filter(p -> p.toString().endsWith(".java")).forEach(p -> testFiles.put(p.getFileName().toString().replace(".java", ""), p));
         }
-        int classes = 0, methods = 0, applicable = 0, covered = 0; List<String> noTest = new ArrayList<>();
+        int classes = 0, methods = 0, applicable = 0, covered = 0, hidden = 0;
         StringBuilder out = new StringBuilder(); List<String> csvRows = new ArrayList<>();
+        List<Object[]> perClassRows = new ArrayList<>();          // {class, methods, missing cases, test file or NONE}
+        Set<String> shownKeys = new LinkedHashSet<>();           // keys in the printed method rows, in order of appearance
         for (Path f : files) {
             String cls = f.getFileName().toString().replace(".java", "");
             String src = strip(Files.readString(f));
@@ -70,10 +85,9 @@ public class TestMatrix {
             String testSrc = tf == null ? "" : Files.readString(tf);
             List<String[]> tests = tf == null ? Collections.emptyList() : testMethods(testSrc);
             Map<String, Set<String>> notApplicable = new HashMap<>();   // "not applicable: <method> <key> [<key>...] - <reason>" lines in the test file
-            Matcher nm = Pattern.compile("not applicable:\\s*(\\w+)\\s+([\\w ]+?)\\s+-\\s").matcher(testSrc);
+            Matcher nm = NOT_APPLICABLE.matcher(testSrc);
             while (nm.find()) notApplicable.computeIfAbsent(nm.group(1), k -> new HashSet<>()).addAll(Arrays.asList(nm.group(2).trim().split("\\s+")));
-            if (tf == null) noTest.add(cls);
-            StringBuilder cb = new StringBuilder();
+            StringBuilder cb = new StringBuilder(); int classMissing = 0;
             for (String[] m : ms) {
                 methods++;
                 String name = m[0], params = m[1], body = m[2];
@@ -92,23 +106,110 @@ public class TestMatrix {
                     (hit ? hits : miss).add(k);
                     csvRows.add(cls + "," + name + ",\"" + params.replace("\"", "'") + "\"," + k + "," + (hit ? "covered" : "missing"));
                 }
-                applicable += keys.size() - nas.size(); covered += hits.size();
-                if (miss.isEmpty() && !ALL) continue;
+                applicable += keys.size() - nas.size(); covered += hits.size(); classMissing += miss.size();
+                if (miss.isEmpty() && !ALL) { hidden++; continue; }
+                shownKeys.addAll(hits); shownKeys.addAll(miss); shownKeys.addAll(nas);
                 cb.append(String.format("  %-34s covered: %-28s missing: %s%s%n", name + "(" + shortParams(params) + ")", hits.isEmpty() ? "-" : String.join(" ", hits), miss.isEmpty() ? "-" : String.join(" ", miss), nas.isEmpty() ? "" : "   n/a: " + String.join(" ", nas)));
             }
             out.append(cls).append("  test: ").append(tf == null ? "NONE" : tf.getFileName() + " (" + tests.size() + " tests)").append("\n").append(cb);
+            perClassRows.add(new Object[]{cls, ms.size(), classMissing, tf == null ? "NONE" : tf.getFileName().toString()});
         }
-        System.out.printf("TEST MATRIX %s%s: classes=%d methods=%d applicable cases=%d covered=%d (%d%%)%n", module, target == null ? "" : " " + target, classes, methods, applicable, covered, applicable == 0 ? 0 : covered * 100 / applicable);
+        System.out.printf("TEST MATRIX %s%s: classes=%d methods=%d applicable cases=%d covered=%d (%d%%)%n", slash(module), target == null ? "" : " " + target, classes, methods, applicable, covered, applicable == 0 ? 0 : covered * 100 / applicable);
+        if (perClass) {
+            // The method rows of a whole module run to thousands of lines; they go to the CSV, and the screen gets the ranking.
+            if (csv == null) csv = Paths.get("build", "test-matrix.csv");
+            List<Object[]> ranked = perClassRows.stream().filter(r -> ALL || (int) r[2] > 0)
+                    .sorted(Comparator.comparingInt((Object[] r) -> -(int) r[2])).collect(Collectors.toList());   // stable: equal counts stay in path order
+            int shown = Math.min(CLASS_CAP, ranked.size());
+            for (Object[] r : ranked.subList(0, shown)) System.out.println(r[0] + " | methods " + r[1] + " | missing " + r[2] + " | test " + r[3]);
+            writeCsv(csv, csvRows);
+            System.out.println("full matrix: " + slash(csv) + " (" + csvRows.size() + " rows" + (classes > shown ? ", " + (classes - shown) + " classes not listed above" : "") + ")");
+            return;
+        }
         System.out.print(out);
-        if (!noTest.isEmpty()) System.out.println("NO TEST CLASS: " + String.join(", ", noTest));
-        System.out.println("keys: .github/TEST-CASES.md   '+' = a test calling the method mentions the case (confirm by reading that test); methods with nothing missing are hidden (--all shows them)");
-        if (csv != null) { Files.createDirectories(csv.toAbsolutePath().getParent()); Files.write(csv, Stream.concat(Stream.of("class,method,params,case,status"), csvRows.stream()).collect(Collectors.toList())); System.out.println("CSV written: " + csv); }
+        if (legend) {
+            Map<String, String> meaning = legend();
+            for (String k : shownKeys) System.out.println("legend: " + k + " = " + meaning.getOrDefault(k, "see .github/TEST-CASES.md"));
+            if (hidden > 0) System.out.println("legend: " + hidden + " methods with nothing missing are hidden (--all shows them)");
+        }
+        if (csv != null) { writeCsv(csv, csvRows); System.out.println("CSV written: " + slash(csv)); }
+    }
+
+    /** production source, optionally of one package given as com/pkg/name; the path is taken as slash() returns it */
+    static boolean isProduction(String t, String pkgPath) {
+        return !t.contains("/build/") && !t.contains("/target/") && !t.contains("/src/test/") && (pkgPath == null || t.contains("/" + pkgPath + "/"));
+    }
+
+    static void writeCsv(Path csv, List<String> rows) throws IOException {
+        Files.createDirectories(csv.toAbsolutePath().getParent());
+        Files.write(csv, Stream.concat(Stream.of("class,method,params,case,status"), rows.stream()).collect(Collectors.toList()));
+    }
+
+    /**
+     * Short meaning per case key. The built-in wording condenses sections 1 and 2 of .github/TEST-CASES.md; a two-column
+     * row "| `key` | meaning |" in that file (section 2 has this form) replaces the built-in line, so the team's wording wins.
+     */
+    static Map<String, String> legend() {
+        Map<String, String> m = new HashMap<>();
+        String[] builtIn = {
+            "happy", "valid input gives the documented result, asserted on the value or the state",
+            "exception", "each throw site: exception type and message, nothing changed before it",
+            "null", "null argument",
+            "empty", "\"\" for text, no elements for a collection or map, Optional.empty()",
+            "blank", "spaces only and tab only",
+            "single", "one character, or one element",
+            "long", "10k characters, or the documented maximum plus one",
+            "trim", "leading and trailing spaces (\" x \")",
+            "case", "the same text in lower, upper and mixed case",
+            "unicode", "non-ASCII text: accents, CJK, emoji",
+            "special", "quotes, markup, separators, format specifiers (\"' OR 1=1 --\", \"<script>\", \"a,b;c|d\", \"%s\")",
+            "numeric", "digits where a word is expected (\"123\")",
+            "newline", "text with a line break inside",
+            "zero", "0",
+            "one", "1",
+            "negative", "below zero (-1, -0.01)",
+            "max", "MAX_VALUE, or the largest allowed value",
+            "min", "MIN_VALUE",
+            "boundary", "the documented limit, the limit minus one and plus one; for dates 1970-01-01, 29 February, the 31st, 23:59:59.999, a DST switch",
+            "rounding", "values on a rounding edge (0.005 and 0.015) through the rounding mode",
+            "nan", "NaN and Infinity",
+            "true", "the true branch, with its own asserted outcome",
+            "false", "the false branch, with its own asserted outcome",
+            "many", "several elements or entries",
+            "duplicates", "the same element twice",
+            "nullelement", "a collection that contains null",
+            "order", "the same elements in two orders, when order could matter",
+            "nullvalue", "a key mapped to null",
+            "present", "an Optional with a value",
+            "past", "a moment before now (yesterday)",
+            "future", "a moment after now (tomorrow)",
+            "zone", "the same instant in two time zones",
+            "malformed", "text that does not parse (\"not-a-uuid\", \"ht!tp://\")",
+            "valid", "a well-formed value, or an instance that satisfies its own rules",
+            "invalid", "an instance that violates its own rules",
+            "nullfield", "a valid instance with one field null",
+            "each", "every enum constant at least once",
+            "currency", "two currencies in one operation",
+            "message", "mapped status and body for an exception with a message",
+            "nullmessage", "the same exception constructed without a message",
+        };
+        for (int i = 0; i < builtIn.length; i += 2) m.put(builtIn[i], builtIn[i + 1]);
+        Path policy = Paths.get(".github", "TEST-CASES.md");
+        if (Files.isRegularFile(policy)) {
+            try {
+                for (String line : Files.readAllLines(policy)) {
+                    Matcher r = POLICY_ROW.matcher(line);
+                    if (r.matches() && m.containsKey(r.group(1))) m.put(r.group(1), r.group(2).replace("`", "").trim());
+                }
+            } catch (IOException e) { /* unreadable policy file: the built-in wording stands */ }
+        }
+        return m;
     }
 
     /** remove comments and string literal contents so keywords inside them do not count */
     static String strip(String s) {
         s = s.replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("//[^\n]*", "");
-        return s.replaceAll("\"(?:\\\\.|[^\"\\\\])*\"", "\"\"");
+        return LITERAL.matcher(s).replaceAll("\"\"");
     }
 
     static List<String[]> methods(String src, String cls, String only) {
@@ -208,7 +309,7 @@ public class TestMatrix {
     }
 
     static List<String> literals(String blob) {
-        List<String> out = new ArrayList<>(); Matcher m = Pattern.compile("\"((?:\\\\.|[^\"\\\\])*)\"").matcher(blob);
+        List<String> out = new ArrayList<>(); Matcher m = LITERAL.matcher(blob);
         while (m.find()) out.add(m.group(1));
         return out;
     }

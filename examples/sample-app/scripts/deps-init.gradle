@@ -1,0 +1,45 @@
+// Init script: dependency reports for EVERY project in one Gradle invocation, without touching build files.
+// Used by scripts/dep-tree.sh (agentDepTree) and scripts/dep-path.sh (agentDepInsight).
+//   ./gradlew --offline -q -I scripts/deps-init.gradle agentDepTree
+//   ./gradlew --offline -q -I scripts/deps-init.gradle agentDepInsight -Pagent.dep=snakeyaml
+// Project properties: agent.conf (default runtimeClasspath), agent.deps.dir (tree files, relative to the root,
+//                     default build/agent-deptree), agent.dep (artifact name for the insight report).
+//
+// Why two extra task names: a bare `dependencies` or `dependencyInsight` on the command line runs in one project
+// only. A task registered here under its own name is selected in every project that has it, and it does nothing but
+// depend on that project's built-in report task, which keeps the defaults Gradle itself gives those tasks.
+allprojects { p ->
+    afterEvaluate {
+        def confName = (p.findProperty('agent.conf') ?: 'runtimeClasspath').toString()
+        def conf = p.configurations.findByName(confName)
+        if (conf == null) return      // not a project with that classpath: no task, so the bare name skips it
+        def projectPath = p.path
+        // The root of a multi-project build is reported only when it declares dependencies itself.
+        def wanted = p != p.rootProject || p.rootProject.subprojects.isEmpty() || !conf.allDependencies.isEmpty()
+
+        // One file per project, named by the position of the project in the sorted path list, so that
+        // concatenating the files in name order gives the same tree whatever order the tasks ran in.
+        def paths = p.rootProject.allprojects.collect { it.path }.sort()
+        def treeDir = p.rootProject.file((p.findProperty('agent.deps.dir') ?: 'build/agent-deptree').toString())
+        def treeFile = new File(treeDir, String.format('%05d.txt', paths.indexOf(projectPath)))
+        p.tasks.named('dependencies') {
+            configurations = [conf] as Set
+            outputFile = treeFile
+            onlyIf { wanted }
+            doFirst { treeFile.parentFile.mkdirs() }
+            // scripts/CveTriage.java reads the "Project ':x'" lines; the leading one keeps the file layout
+            // of earlier versions of dep-tree.sh.
+            doLast { treeFile.text = "Project '${projectPath}'\n" + treeFile.text + "\n" }
+        }
+        p.tasks.register('agentDepTree') { dependsOn 'dependencies' }
+
+        def dep = p.findProperty('agent.dep')
+        p.tasks.named('dependencyInsight') {
+            configuration = conf
+            if (dep != null) setDependencySpec(dep.toString())
+            onlyIf { wanted && dep != null }
+            doFirst { println "AGENT-PROJECT ${projectPath}" }
+        }
+        p.tasks.register('agentDepInsight') { dependsOn 'dependencyInsight' }
+    }
+}

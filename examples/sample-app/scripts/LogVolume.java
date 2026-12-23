@@ -29,6 +29,19 @@ public class LogVolume {
         }
         List<Map<String, String>> export = readCsv(Paths.get(args[0]));
         List<Map<String, String>> stmts = readCsv(Paths.get(args[1]));
+        // Each statement message is split into words once. The index lists, per word, the statements that contain it and
+        // how often, so an export row is scored only against statements that share a word with it, not against all of them.
+        int n = stmts.size();
+        int[] size = new int[n];
+        Map<String, List<int[]>> index = new HashMap<>();   // word -> {statement, occurrences}
+        for (int i = 0; i < n; i++) {
+            List<String> b = tokens(stmts.get(i).getOrDefault("message", ""));
+            size[i] = b.size();
+            Map<String, Integer> occ = new HashMap<>();
+            for (String t : b) occ.merge(t, 1, Integer::sum);
+            for (Map.Entry<String, Integer> e : occ.entrySet()) index.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(new int[]{i, e.getValue()});
+        }
+        int[] common = new int[n]; int[] touched = new int[n];
         List<Row> rows = new ArrayList<>();
         double totalBytes = 0;
         for (Map<String, String> e : export) {
@@ -37,11 +50,20 @@ public class LogVolume {
             String bytesStr = first(e, "bytes", "size", "bytes_per_day", "volume");
             double bytes = bytesStr == null || bytesStr.isBlank() ? count * avgBytes : num(bytesStr);
             if (pattern == null) continue;
-            Map<String, String> best = null; double bestScore = 0;
-            for (Map<String, String> s : stmts) {
-                double sc = similarity(pattern, s.getOrDefault("message", ""));
-                if (sc > bestScore) { bestScore = sc; best = s; }
+            // score = words of the statement found in the pattern / words of the statement; on equal scores the
+            // earliest statement wins, as when every statement was compared in order
+            int nTouched = 0;
+            for (String t : new HashSet<>(tokens(pattern))) {
+                List<int[]> hits = index.get(t);
+                if (hits == null) continue;
+                for (int[] h : hits) { if (common[h[0]] == 0) touched[nTouched++] = h[0]; common[h[0]] += h[1]; }
             }
+            int bestAt = -1; double bestScore = 0;
+            for (int k = 0; k < nTouched; k++) {
+                int i = touched[k]; double sc = (double) common[i] / size[i]; common[i] = 0;
+                if (sc > bestScore || (sc == bestScore && bestAt >= 0 && i < bestAt)) { bestScore = sc; bestAt = i; }
+            }
+            Map<String, String> best = bestAt < 0 ? null : stmts.get(bestAt);
             Row r = new Row(); r.pattern = pattern; r.count = count; r.bytes = bytes; r.match = bestScore >= 0.6 ? best : null; r.score = bestScore;
             rows.add(r); totalBytes += bytes;
         }
@@ -74,15 +96,13 @@ public class LogVolume {
     }
     static final class Row { String pattern; double count, bytes, score; Map<String, String> match; }
 
-    static double similarity(String pattern, String template) {
-        if (template == null || template.isEmpty()) return 0;
-        List<String> a = tokens(pattern), b = tokens(template);
-        if (b.isEmpty()) return 0;
-        Set<String> sa = new HashSet<>(a); long common = b.stream().filter(sa::contains).count();
-        return (double) common / Math.max(b.size(), 1);
-    }
+    static final Pattern NOT_LETTERS = Pattern.compile("[^a-z]+");
+    static final Pattern SRC_PREFIX = Pattern.compile("src/(main|test)/java/");
+    /** words of three letters or more, lower case, duplicates kept */
     static List<String> tokens(String s) {
-        return Arrays.stream(s.toLowerCase().replace("{}", " ").replaceAll("[^a-z]+", " ").trim().split("\\s+")).filter(t -> t.length() > 2).collect(Collectors.toList());
+        List<String> out = new ArrayList<>();
+        for (String t : NOT_LETTERS.split(s.toLowerCase())) if (t.length() > 2) out.add(t);
+        return out;
     }
     static String first(Map<String, String> m, String... keys) { for (String k : keys) if (m.containsKey(k) && !m.get(k).isBlank()) return m.get(k); return null; }
     static double num(String s) {
@@ -92,7 +112,8 @@ public class LogVolume {
     }
     static String fmt(double n) { return n >= 1e6 ? String.format("%.1fM", n / 1e6) : n >= 1e3 ? String.format("%.0fk", n / 1e3) : String.format("%.0f", n); }
     static String trunc(String s, int n) { return s.length() <= n ? s : s.substring(0, n) + "..."; }
-    static String shortPath(String f) { if (f == null) return "?"; int i = f.indexOf("src/"); return i >= 0 ? f.substring(i).replaceFirst("src/(main|test)/java/", "") : f; }
+    /** forward slashes also for a statements file written on Windows before LogAudit printed them that way */
+    static String shortPath(String f) { if (f == null) return "?"; f = f.replace('\\', '/'); int i = f.indexOf("src/"); return i >= 0 ? SRC_PREFIX.matcher(f.substring(i)).replaceFirst("") : f; }
     static List<Map<String, String>> readCsv(Path p) throws IOException {
         List<String> lines = Files.readAllLines(p).stream().filter(l -> !l.isBlank()).collect(Collectors.toList());
         if (lines.isEmpty()) return List.of();
