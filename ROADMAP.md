@@ -72,7 +72,7 @@ it for every change that can be written as a rule. What it does not do is where 
 | Does not decide what to run. Someone must know which recipes, in which order, with which local exceptions. | The planner and agent tables hold that knowledge; the team rules file adds the local exceptions. |
 | Does not handle what the rule missed. Its own documentation says recipes favour correctness over completeness, so migrations stay partial. | The agent fixes the residue one cause at a time, with a compile check after each. |
 | Does not verify. It reports "changed 14 files" but runs no tests, starts no app, rescans no CVE. If a dependency fails to resolve it silently skips files and still reports success, the top failure mode in the field. | Baseline snapshot, missing-type gate, cannot-finish check, app startup comparison. |
-| Does not write tests or documentation, and does not triage a scanner report. | Three of the six agents do work OpenRewrite cannot. |
+| Does not write tests or documentation, and does not triage a scanner report. | Four of the seven agents do work OpenRewrite cannot: tests, documentation, logging, scanner triage. |
 | Does not run itself: coordinates, directory, memory, reading the patch, applying, committing. | The script runs it from the root with pinned versions; the setup check proves the environment first. |
 | Does not learn. The same hand-fix in five repositories goes unnoticed. | Phase 4 turns repeated fixes into new recipes so the sixth repository needs no AI. |
 
@@ -114,7 +114,7 @@ The most valuable phase. Everything else builds on it.
 | Faster inner loop | Compile only changed modules, run only the tests that cover changed classes, full suite once at the end. |
 | Dependency bump gate | A version bump is accepted only after affected tests, an API-compatibility check and a security re-scan. Never a downgrade. |
 | Cheaper models for mechanical steps | The planner's triage and the fix loops on a cheap model, the hard reasoning on a strong one. Set per agent. |
-| JetBrains gaps | Run the pack through Copilot's CLI provider inside IntelliJ, which has the full hook and skill support. |
+| JetBrains gaps | Test the pack through the Copilot CLI agent of the plugin's agent picker (a preview from plugin 1.9.0), which runs another harness with more hook events and skills; rely on it only after the hook test of `docs/COPILOT-SETTINGS.md` section 3 has passed with it. |
 
 ### Phase 3: run without a person at the keyboard (4 to 6 weeks)
 
@@ -132,7 +132,7 @@ The most valuable phase. Everything else builds on it.
 | What | In plain words |
 |---|---|
 | Campaigns | One file listing target repositories, steps, and the order: three canary repositories first, then ten, then all. |
-| Rollout controls | Limit how many pull requests per hour, work in the owners' office hours, close stale ones, a stop button. |
+| Rollout controls | Limit how many pull requests per hour, work in the owners' working hours, close stale ones, a stop button. |
 | Two kinds of pull request | Recipe-only: auto-merge on green. Model-touched: human review, small, with a sampled second reviewer. |
 | Watch after merge | Track reverts and CI failures for 30 days after each campaign change. |
 | Memory of solved problems | Store each error-plus-fix pair with its success rate. Reuse the good ones as examples, retire the bad ones. |
@@ -149,7 +149,7 @@ The most valuable phase. Everything else builds on it.
 
 ## 7. Risks, and what we do about them
 
-- **The IntelliJ plugin does not support every hook yet.** We run the pack through Copilot's CLI provider inside IntelliJ, and every gate also runs in CI, so the IDE is never the only line of defence.
+- **The IntelliJ plugin does not support every hook yet.** Its own agent fires four events, and whether a plugin version obeys a denial is tested per version with `scripts/hook-verdict.sh`. Where it does not, the plugin's approval settings are the gate on the machine, and every gate also runs in CI, so the IDE is never the only line of defence.
 - **OpenRewrite licensing is shifting.** Some recipes moved to a source-available licence and off Maven Central. We pin versions, mirror them, and build our own catalogue of free-licence recipes over time.
 - **Tools can lie to the agent.** One testing library now prints text aimed at AI agents in its output. Agents only read script summaries, never raw logs, and a hook strips known markers.
 - **Reviewers get tired.** Small pull requests, auto-merge for recipe-only changes, a second reviewer on a sample.

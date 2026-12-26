@@ -33,7 +33,7 @@ Order matters; each bullet is one check and, if needed, one edit:
 - Bytecode libraries (ByteBuddy, ASM, CGLIB, Javassist, Mockito inline, JaCoCo): the usual "Unsupported class file major version" culprits.
 - CI image / Dockerfile / `.tool-versions` / `.sdkmanrc` / Jenkinsfile Java version: list them in the report even if out of scope.
 
-COMMIT POINT `build: prepare <module> toolchain for Java <target>`: `scripts/checkpoint.sh <module> --no-tests`; expect COMPILE OK still (no source has changed yet). Gradle: `--offline` fails if the new plugin versions are not cached; ask the user to run `BUILD_OFFLINE="" scripts/compile-errors.sh <module>` once (it fetches from the corporate mirror), then continue offline.
+COMMIT POINT `build: prepare <module> toolchain for Java <target>`: `scripts/checkpoint.sh <module> --no-tests`; expect COMPILE OK still (no source has changed yet). Gradle: `--offline` fails if the new plugin versions are not cached; ask the user to run `bash -c "BUILD_OFFLINE= scripts/compile-errors.sh <module>"` once (it fetches from the corporate mirror), then continue offline.
 
 ## Phase 2: OpenRewrite (own COMMIT POINT)
 1. Dry run with the row from `facts.md`: `scripts/rewrite.sh <recipe> <artifact>` (patch under `build/reports/rewrite/`; Maven: `target/rewrite/`).

@@ -15,9 +15,10 @@ machine. The checklist at the end is what to verify first.
 2. Paste a `servers` block (see below), save. The plugin restarts the servers; if a tool does not appear in Agent
    mode, restart the IDE once.
 3. MCP tools are available in **Agent mode** only, which is also the mode the pack's agents run in.
-4. Tool calls go through the same hooks as shell commands; the guard denies nothing here because these tools are
-   read-only, but `.github/AGENT-RULES.md` `- command:` lines do not apply to them. Prefer the read-only endpoints
-   below so the agent cannot change anything on the scanner side.
+4. Do not count on the hook for these tools. Whether the plugin sends an MCP tool call to the hook is not documented
+   for it, the guard holds no rule for MCP tools, and the `- command:` lines of `.github/AGENT-RULES.md` apply to
+   terminal commands only. Prefer the read-only endpoints below so the agent cannot change anything on the scanner
+   side, and auto-approve read-only tools only (`docs/COPILOT-SETTINGS.md` section 1).
 
 ## 2. JFrog Xray through the JFrog MCP Server
 

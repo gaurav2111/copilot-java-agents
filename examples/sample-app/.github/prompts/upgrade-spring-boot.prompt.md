@@ -1,7 +1,7 @@
 ---
 description: "Upgrade Spring Boot (and the Spring Framework it brings) for a module or the whole reactor"
 agent: upgrader
-argument-hint: "module targetVersion - e.g. 'all 3.5' or 'billing 4.0'"
+argument-hint: "module or all | target version - e.g. all | 3.5"
 ---
 Upgrade Spring Boot in `${input:module:all}` to ${input:target}.
 

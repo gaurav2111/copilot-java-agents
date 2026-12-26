@@ -8,7 +8,7 @@ input and asserts the outcome. The matrix tool prints these keys with a legend; 
 
 | Type | Keys | What the test feeds |
 |---|---|---|
-| `String`, `CharSequence` | `null` `empty` `blank` `single` `long` `trim` `case` `unicode` `special` `numeric` `newline` | `null`; `""`; `"   "` and `"\t"`; one character; a 10k-character value (or the documented maximum plus one); `" x "` with leading and trailing spaces; `"abc"` vs `"ABC"` vs `"aBc"`; `"Zoë 名前 🙂"`; `"' OR 1=1 --"`, `"<script>"`, `"a,b;c|d"`, `"%s %n"`; `"123"` where a word is expected; `"a\nb"` |
+| `String`, `CharSequence` | `null` `empty` `blank` `single` `long` `trim` `case` `unicode` `special` `numeric` `newline` | `null`; `""`; `"   "` and `"\t"`; one character; a 10k-character value (or the documented maximum plus one); `" x "` with leading and trailing spaces; `"abc"` vs `"ABC"` vs `"aBc"`; `"Zoë 名前 🙂"`; `"' OR 1=1 --"`, `"<script>"`, `"a,b;c&d"`, `"%s %n"`; `"123"` where a word is expected; `"a\nb"` |
 | `int` `long` `short` `byte` and boxed | `zero` `one` `negative` `max` `min` `boundary` (+ `null` when boxed) | `0`; `1`; `-1`; `Integer.MAX_VALUE`; `Integer.MIN_VALUE`; the documented limit, the limit minus one, the limit plus one (`maxQuantity` and `maxQuantity + 1`) |
 | `double` `float` `BigDecimal` and boxed | `zero` `negative` `max` `rounding` `nan` (floating only) (+ `null` when boxed or `BigDecimal`) | `0.0`; `-0.01`; `Double.MAX_VALUE` or the largest allowed amount; `0.005` and `0.015` through the rounding mode; `NaN` and `Infinity` |
 | `boolean` `Boolean` | `true` `false` (+ `null` when boxed) | both branches, each asserting a different outcome |

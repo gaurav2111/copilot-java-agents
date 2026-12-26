@@ -12,7 +12,7 @@ Do this, in order, and stop where it says:
 2. Matrix: `java scripts/TestMatrix.java ${input:module} ${input:target:all}` (omit the target for 'all'). Record its summary line in `facts.md`.
    - A class or method target prints the method rows and `legend:` lines with the meaning of every case key that appears. The legend is your key reference.
    - A package or 'all' prints one line per class, ranked by missing cases, at most 30. The full matrix goes to `build/test-matrix.csv`, which you do not open.
-   - For a package or 'all', if a JaCoCo report exists, also run `java scripts/CoverageGaps.java "**" 100 30` and order the classes by that ranking; otherwise by the missing count.
+   - For a package or 'all', if a JaCoCo report exists, also run `java scripts/CoverageGaps.java all 100 30` and order the classes by that ranking; otherwise by the missing count.
 3. Catalogue: `.github/TEST-CASES.md`, once, if not already read.
    - Read it as a line range, from the heading `## 3. What does not need a test` to the end (line 37 in the shipped file). Never the whole file.
    - Section 3 gives the not-applicable reasons, section 4 how to write the tests.
@@ -28,6 +28,6 @@ Do this, in order, and stop where it says:
    - `COMMIT POINT: test(<module>): <Class> cases <before>/<total> -> <after>/<total>`. No coverage call per class.
 7. After each batch of ${input:batch:5} classes, one call:
    - `scripts/checkpoint.sh ${input:module}` for the module's whole test task;
-   - when the module has a JaCoCo report, the same with the report and the gaps: `bash -c "scripts/checkpoint.sh ${input:module}; ./gradlew --offline -q :${input:module}:jacocoTestReport; java scripts/CoverageGaps.java '**' 100 30"` (Maven: without the `./gradlew` part; the test run wrote the report).
+   - when the module has a JaCoCo report, the same with the report and the gaps: `bash -c "scripts/checkpoint.sh ${input:module}; ./gradlew --offline -q :${input:module}:jacocoTestReport; java scripts/CoverageGaps.java all 100 30"` (Maven: without the `./gradlew` part; the test run wrote the report).
    - Coverage is reported here, once per batch. Then the next batch after my go.
 8. Report: per class the cases covered before and after and the tests added; per batch the line coverage and the missed branches of its classes, when a report exists; then the agent's lists (production bugs with the test kept and `@Disabled("BUG-...: ...")`, refactors proposed, classes skipped and why).

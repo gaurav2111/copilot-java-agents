@@ -12,8 +12,9 @@ the agents run the scripts. Together they turn Java maintenance tasks (Java and 
 writing, logging cleanup, migrations, documentation) into a repeatable procedure: the agent reads the real build files,
 runs tools that produce facts, asks you the questions the repository cannot answer, applies mechanical changes with
 OpenRewrite recipes, fixes by hand only what the recipe left behind, verifies with a command after every step, and
-stops at every commit point so that you commit. A hook denies the things an agent must never do, so the most important
-rules are enforced by the platform instead of being requested in a prompt.
+stops at every commit point so that you commit. A hook denies the things an agent must never do; where the Copilot
+client obeys the denial, the most important rules are enforced by the platform instead of being requested in a prompt
+(`scripts/hook-verdict.sh` shows whether yours does).
 
 *Diagram: pack-anatomy.svg*
 
@@ -27,8 +28,8 @@ An agent file is the persona Copilot runs when you pick it in the agent dropdown
 the phases and the strategy of one kind of job and nothing else: the planner reads and plans, the upgrader does Java
 and Spring Boot upgrades, the security-fixer triages and fixes CVEs and SAST findings, the migrator does framework
 migrations, the test-engineer writes unit and integration tests, the docs-writer produces documentation and diagrams,
-the log-engineer adds and cleans up logging. Each is 70 to 100 lines, because everything the agents share lives in the
-protocol file, and everything task-specific lives in a prompt.
+the log-engineer adds and cleans up logging. Each is around 60 to 70 lines, because everything the agents share lives in
+the protocol file, and everything task-specific lives in a prompt.
 
 ### 2.2 Prompts (`.github/prompts/*.prompt.md`)
 
@@ -39,7 +40,7 @@ review and resume. The full list with the exact line to type and the commands ea
 
 ### 2.3 Instructions (`.github/copilot-instructions.md` and `.github/instructions/*.instructions.md`)
 
-`copilot-instructions.md` is always loaded: forty lines with the stack facts, the script commands and a pointer to the
+`copilot-instructions.md` is always loaded: about thirty lines with the stack facts, the script commands and a pointer to the
 protocol. The five instruction files are loaded only when the agent touches a matching file (`applyTo`): Java
 conventions for `src/main/java`, test conventions for `src/test`, build conventions for Gradle and Maven files,
 documentation conventions, logging conventions. That is how a rule about tests costs nothing while the agent edits a
@@ -56,17 +57,20 @@ file, instead of three times in two.
 ### 2.5 Team rules and policies (`AGENT-RULES.md`, `LOGGING-POLICY.md`, `TEST-CASES.md`, `INTEGRATION-TEST-POLICY.md`)
 
 Files the team owns and the agents only read. `AGENT-RULES.md` holds hard boundaries (paths and commands the hook
-enforces), standing instructions, and the upgrade-delta policy for CVE fixes (`patch=apply, minor=ask,
+denies), standing instructions, and the upgrade-delta policy for CVE fixes (`patch=apply, minor=ask,
 major=separate-task`). The logging policy defines what each level means and what must never be logged. The test case
 catalogue defines what "complete" means for a unit test. The integration test policy defines, per external system, the
 options the agent may offer and the connection values you provide. Changing a team rule never means editing an agent.
 
 ### 2.6 Hooks (`.github/hooks/hooks.json` and `guard.sh`)
 
-A hook is a script the platform runs around the agent's tool calls. Ours runs before every call and denies, with exit
-code 2, anything that matches: git writes (add, commit, push, rebase, and the rest), downloads and installs, publish and
-deploy commands, recursive deletes outside the tree, and every path or command rule from `AGENT-RULES.md`. The agent
-sees "blocked" and reports it. This is the difference between "please never commit" and "cannot commit".
+A hook is a script the platform runs around the agent's tool calls. Ours runs before every call and denies anything
+that matches: git commands that change the repository (add, commit, push, rebase, and the rest; reading commands and
+`git fetch` pass), downloads and installs, publish and deploy commands, recursive deletes of the project or outside it, and
+every path or command rule from `AGENT-RULES.md`. A denial is one JSON object on
+standard output with `permissionDecision` set to `deny` and the reason; an allowed call gets no output. Where the client
+obeys the denial, the agent is told the reason and reports it, and "please never commit" becomes "cannot commit".
+`scripts/hook-verdict.sh` tests that in the IDE, for a terminal command and for a file edit.
 
 ### 2.7 Scripts (`scripts/`) and recipes (`rewrite.yml`)
 
@@ -138,10 +142,11 @@ no downloads. What changed is where each idea lives.
 Measured on the repository itself and on the sample project; the sample numbers are small by nature and scale with the
 real repository.
 
-- **Instruction size per turn.** The always-on files (copilot-instructions, protocol, rules) are about 2,300 words; one
-  agent is about 1,500; one policy about 800; the instruction files that apply to the touched path about 400. Around
-  5,000 words of guidance per turn, against 7,000 to 8,000 for one of the old thousand-line files. A modest saving on
-  its own, and the guidance is now the relevant part only.
+- **Instruction size per turn.** The always-on file is about 450 words, and the protocol, read once at the start of a
+  run, about 1,500. One agent is 800 to 1,300 words, one prompt 100 to 900, one policy 600 to 1,000, the instruction
+  files that apply to the touched path 200 to 500. That is 3,000 to 5,500 words of guidance in a run, against 7,000 to
+  8,000 for one of the old thousand-line files. A modest saving on its own, and the guidance is now the relevant part
+  only.
 - **Facts instead of data.** A real Xray report is around 3,000 lines; the agent reads the nine-line flow table. A
   module's dependency tree is one to two thousand lines; the agent reads none, the scripts do. Test output of hundreds
   of lines becomes one line. Per step, under a thousand tokens of facts where it used to be tens of thousands, and the
@@ -153,9 +158,9 @@ real repository.
   from $2.32 to $0.03 a day, with the before and after counts from the audit tool in the plan. A controller test run:
   zero to twenty-nine of twenty-nine applicable cases, four production bugs found and kept as disabled tests with the
   reason.
-- **Safety that does not depend on the model's mood.** A commit, a download, a push, an edit under a protected path is
-  denied by the hook whatever the prompt says. Every version comes from the catalog or the BOM, every answer from a
-  numbered question, every change behind a commit point you review.
+- **Rules checked outside the model.** A commit, a download, a push, an edit under a protected path is denied by the
+  hook whatever the prompt says, and the denial takes effect on every client that obeys it. Every version comes from the
+  catalog or the BOM, every answer from a numbered question, every change behind a commit point you review.
 - **Repeatability.** The same prompt on the same repository produces the same facts, the same recipe diff and the same
   plan. The sample project with planted flaws and `TESTING.md` make that checkable before a change to the pack ships.
 
@@ -163,13 +168,17 @@ real repository.
 
 ## 6. Limits worth knowing
 
-- Hooks are a preview feature in the IntelliJ plugin and need the editor-preview policy. Whether the plugin honours a
-  denial on a given version is a one-minute test (`docs/COPILOT-SETTINGS.md`, section 3); the guard logs every call it
-  sees, so the answer is in `build/hooks.log`. Where it is not honoured, the plugin's approval settings are the gate
-  and the Copilot CLI agent honours the hook.
-- The plugin's local harness fires four hook events (prompt submitted, before a tool, after a tool, error). There is no
-  "session start" or "agent stopped" hook there, so the setup gate and the finish check are prompt-driven unless the
-  Copilot CLI agent is used from the agent picker.
+- Hooks are a public preview in the IntelliJ plugin from 1.6.1 and generally available from 1.10.0, which needs
+  IntelliJ 2025.1.1 or later. While they are a preview, a managed Copilot account needs the "Editor preview features"
+  policy. Whether the plugin obeys a denial on a given version is a short test (`docs/COPILOT-SETTINGS.md`, section 3).
+  Where a denial is not obeyed, the plugin's approval settings are the gate and the hook is the audit log.
+- The plugin's own agent fires four hook events (prompt submitted, before a tool, after a tool, error). There is no
+  "session start" or "agent stopped" hook there, so the setup gate and the finish check are prompt-driven. The Copilot
+  CLI agent of the agent picker is another harness with more events; what it does with them inside the plugin has to
+  be tested before the pack relies on it.
+- Two things the pack's prompts use are not documented for the IntelliJ plugin: the `${input:...}` variables and the
+  `agent:` line of a prompt file. `scripts/plugin-probe.sh` shows in four chat replies what a plugin version does
+  with them; where the agent line has no effect, pick the agent in the picker before typing the command.
 - The analysers for logs and test cases are regular expressions, not a compiler. They are hints the agent confirms by
   reading, which the prompts say explicitly.
 - Integration tests run against services you already have (your test database, the local Pub/Sub emulator). Nothing is
@@ -185,23 +194,23 @@ In order of value, from the platform comparison kept in `docs/CLAUDE-CODE-PARITY
 
 1. A self-test harness for the pack: every tool run against the sample with expected output, so a change to a script
    is checked in a minute.
-2. The native ask-question tool for gates, now available in the plugin: one click instead of typing a number.
+2. The plugin's ask question tool for gates (from 1.9.0, also in custom agents): one click instead of typing a number.
 3. A test guard hook on edits: a deleted test, a disabled test, a dropped assertion is reported before the commit point.
 4. A CVE accepted-risk file with expiry that the triage reads, so an accepted finding stays accepted until its date.
 5. Breaking-change prediction before a dependency bump: the API diff between the two versions, intersected with the
    classes the module uses, so the plan says "low risk" or "touches three classes" before anything changes.
 6. Java ports of the shell scripts, so the pack runs on Windows without `bash` on the PATH. Today every script is
-   started as `bash scripts/<name>.sh`, which works from PowerShell and cmd once Git for Windows is installed.
+   started as `bash scripts/<name>.sh`, which works from PowerShell and cmd once the `bin` folder of Git for Windows is on the PATH.
 
 ---
 
 ## 8. Glossary
 
 - **Agent**: a Copilot persona defined in a Markdown file; selected per chat; runs the phases of one kind of task.
-- **Prompt**: a Markdown file invoked by typing `/name`; gives the arguments and the steps; selects the agent.
+- **Prompt**: a Markdown file invoked by typing `/name`; gives the arguments and the steps; names the agent.
 - **Instruction**: conventions loaded always (`copilot-instructions.md`) or by file path (`applyTo`).
 - **Protocol**: the one file every agent reads first; gates, questions, never-do, verification, resume.
-- **Hook**: a script the platform runs around tool calls; ours denies forbidden commands and paths.
+- **Hook**: a script the platform runs around tool calls; ours denies forbidden commands and paths, and a client that obeys the denial does not run them.
 - **Recipe**: an OpenRewrite transformation applied by `rewrite.sh`; deterministic; dry run before apply.
 - **Gate**: a point where the agent stops for you: facts and questions, plan, each commit point, report.
 - **Commit point**: the agent names the commit message and stops; you review and commit.

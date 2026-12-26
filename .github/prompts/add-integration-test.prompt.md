@@ -1,7 +1,7 @@
 ---
 description: "Write one integration test for a business flow with the narrowest Spring slice, under the integration test policy"
 agent: test-engineer
-argument-hint: "module 'flow description' - e.g. 'order-service: POST /orders with an out-of-stock item returns 409'"
+argument-hint: "module | flow - e.g. order-service | POST /orders with an out-of-stock item returns 409"
 ---
 Write an integration test in `${input:module}` for this flow: ${input:flow}
 

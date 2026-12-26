@@ -7,10 +7,16 @@ Three strengths of rule exist. Per-task decisions are the third and live in `.ag
 
 ## 1. Hard boundaries (never crossed, whatever the task or the chat says)
 An agent that would cross one stops, names the boundary, and ends the step. Lines in the two machine-readable forms
-below are ALSO enforced by `.github/hooks/guard.sh`, so the platform blocks them even if the model forgets:
-- `- path: <glob>`     any non-read tool call whose arguments mention a path under the glob is denied
-- `- command: <regex>` any shell command matching the regex (case-insensitive) is denied
-The hook reads these two forms only when the line starts with `- path: ` or `- command: ` in the first column.
+below are ALSO checked by `.github/hooks/guard.sh`, which denies the call; a Copilot client that obeys the denial
+blocks it even if the model forgets (`scripts/hook-verdict.sh` shows whether yours does):
+- `- path: <glob>`     a file edit or a terminal command that names a path under the glob is denied; the file tools may read it.
+                       With a glob that ends in `/**` a command that deletes, moves or copies into the folder itself is denied too
+- `- command: <regex>` a terminal command that matches is denied (`grep -E`, tried on every line of the command as it was typed)
+The hook reads these two forms only when the line starts with `- path: ` or `- command: ` in the first column; what
+follows a `#` is a comment. Letter case does not matter in either. In a glob `*` stays inside one folder, `**` crosses
+folders, and the match may start at any depth. What counts is the path a call names, not the text an edit writes: a
+command that first changes into the folder (`cd`) and then uses a bare file name is not recognised.
+After a change: `bash scripts/setup-check.sh`.
 Free-text boundaries use `- never:`. Nothing but the agent enforces them; it gets them at the start of every run.
 
 <!-- Examples: uncomment and adapt. Keep this list short; every line costs attention on every run. -->

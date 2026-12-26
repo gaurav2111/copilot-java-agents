@@ -1,7 +1,7 @@
 ---
 description: "Upgrade a module to a target Java version (recipe first, residue second)"
 agent: upgrader
-argument-hint: "module targetJava - e.g. 'order-service 21'"
+argument-hint: "module | target Java version - e.g. order-service | 21"
 ---
 Upgrade module `${input:module}` from its current Java version to Java ${input:target:21}.
 

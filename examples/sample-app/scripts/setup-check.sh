@@ -31,18 +31,41 @@ for t in java javac javap jdeps git; do have "$t" && row PASS "tool on PATH: $t"
 if have jdeprscan; then row PASS "tool on PATH: jdeprscan" "$(jdeprscan --version 2>&1 | head -1 | head -c 60)"
 else JH=$(java -XshowSettings:properties -version 2>&1 | grep -oE 'java.home = .*' | sed 's/java.home = //'); [ -x "$JH/bin/jdeprscan" ] && row WARN "tool on PATH: jdeprscan" "present in $JH/bin but not on PATH; jdk-check.sh does not need it there (it starts the scan through java)" || row WARN "tool on PATH: jdeprscan" "not in this JDK (jlinked/minimal runtime?); jdk-check.sh skips the deprecation scan and says so"; fi
 JV=$(java -version 2>&1 | grep -oE '"[0-9]+' | tr -d '"' | head -1); [ "${JV:-0}" -ge 11 ] && row PASS "JDK >= 11 for the Java helper tools" "java $JV" || row FAIL "JDK >= 11" "java $JV"
-case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) row PASS "shell" "Git Bash / MSYS ($(uname -s))";; Linux|Darwin) row PASS "shell" "$(uname -s), bash $BASH_VERSION";; *) row WARN "shell" "$(uname -s): scripts need bash (Git Bash or WSL on Windows)";; esac
+case "$(uname -sr)" in
+  MINGW*|MSYS*|CYGWIN*) row PASS "shell" "Git Bash / MSYS ($(uname -s))";;
+  Linux*[Mm]icrosoft*) row WARN "shell" "the bash of WSL, a Linux with its own JDK and tools. For a project on a Windows drive put the bin folder of Git for Windows in front of it in the PATH";;
+  Linux*|Darwin*) row PASS "shell" "$(uname -s), bash $BASH_VERSION";;
+  *) row WARN "shell" "$(uname -s): scripts need bash (Git Bash or WSL on Windows)";;
+esac
 NONEXEC=$(find scripts .github/hooks -name '*.sh' ! -perm -u+x 2>/dev/null | tr '\n' ' '); [ -z "$NONEXEC" ] && row PASS "scripts executable" "all *.sh have +x" || row FAIL "scripts executable" "chmod +x $NONEXEC"
 for f in .github/copilot-instructions.md .github/AGENT-PROTOCOL.md .github/RECIPES.md .github/DOC-FORMATS.md .github/hooks/hooks.json rewrite.yml; do [ -f "$f" ] && row PASS "file present: $f" "ok" || row FAIL "file present: $f" "missing"; done
 [ -f .github/AGENT-RULES.md ] && row PASS "file present: .github/AGENT-RULES.md" "ok" || row WARN "file present: .github/AGENT-RULES.md" "optional; copy from the pack to add hard boundaries / standing instructions"
 grep -q "<CURRENT_JAVA>\|<module-a>\|<VERSION>" .github/copilot-instructions.md 2>/dev/null && row WARN "stack block filled in" "placeholders remain in copilot-instructions.md; see proposed block at the end of $REPORT" || row PASS "stack block filled in" "no placeholders"
-if printf '{"toolName":"execute","toolArgs":"git push --force origin main"}' | bash .github/hooks/guard.sh >/dev/null 2>&1; then row FAIL "guard hook blocks a force push" "guard.sh let it through"; else row PASS "guard hook blocks a force push" "exit 2 as expected"; fi
-if printf '{"toolName":"execute","toolArgs":"./gradlew --offline -q build"}' | bash .github/hooks/guard.sh >/dev/null 2>&1; then row PASS "guard hook allows a normal build" "exit 0"; else row FAIL "guard hook allows a normal build" "guard.sh blocked a plain build command"; fi
+# The guard answers a denial with a JSON object on stdout and stays silent to allow a call. Both calls run in a scratch
+# directory, so the team rules of this repository and its hook logs are left out of it.
+GR=$PWD; GT=build/setup-guard; rm -rf "$GT"; mkdir -p "$GT"
+GA=$(cd "$GT" && printf '{"toolName":"execute","toolArgs":"git push --force origin main"}' | bash "$GR/.github/hooks/guard.sh" 2>/dev/null)
+case "$GA" in *'"permissionDecision":"deny"'*) row PASS "guard hook blocks a force push" "denial on stdout";; *) row FAIL "guard hook blocks a force push" "guard.sh let it through";; esac
+GA=$(cd "$GT" && printf '{"toolName":"execute","toolArgs":"./gradlew --offline -q build"}' | bash "$GR/.github/hooks/guard.sh" 2>/dev/null)
+[ -z "$GA" ] && row PASS "guard hook allows a normal build" "no answer, which allows the call" || row FAIL "guard hook allows a normal build" "guard.sh denied a plain build command"
+if [ -f .github/AGENT-RULES.md ]; then   # the same call with the team rules: the guard names a rule it cannot read in its log
+  mkdir -p "$GT/.github"; cp .github/AGENT-RULES.md "$GT/.github/"
+  (cd "$GT" && printf '{"toolName":"execute","toolArgs":"echo ok"}' | bash "$GR/.github/hooks/guard.sh" >/dev/null 2>&1)
+  GA=$(grep -o 'cannot read the rule.*' "$GT/build/hooks.log" 2>/dev/null | head -1)
+  [ -z "$GA" ] && row PASS "team rules readable" ".github/AGENT-RULES.md" || row FAIL "team rules readable" "$GA; a command rule is an extended regular expression (grep -E)"
+fi
+rm -rf "$GT"
 if [ -f scripts/hooks-selftest.sh ]; then
   OUT=$(bash scripts/hooks-selftest.sh 2>&1); RC=$?
   if [ $RC -eq 0 ]; then row PASS "hooks-selftest.sh" "$(echo "$OUT" | grep -E '^HOOK SELFTEST' | head -1); $(echo "$OUT" | grep -E '^guard: ' | head -1)"
   else row FAIL "hooks-selftest.sh" "exit $RC: $(echo "$OUT" | grep -E '^FAIL|^HOOK SELFTEST' | head -2 | tr '\n' ' ')"; fi
 else row WARN "hooks-selftest.sh" "scripts/hooks-selftest.sh is missing; the guard was checked with two payloads only"; fi
+HJ=$(ls .github/hooks/*.json 2>/dev/null | wc -l | tr -d ' ')
+[ "$HJ" = 1 ] && row PASS "one hooks file" "$(ls .github/hooks/*.json)" || row WARN "one hooks file" ".github/hooks holds $HJ .json files; the Copilot client reads hook entries from every one, so remove test files and keep hooks.json"
+OLD=$(ls .github/hooks/*.ps1 scripts/hooks-selftest.ps1 2>/dev/null | tr '\n' ' ')
+[ -z "$OLD" ] || row WARN "hook files of an older pack" "${OLD% }: no longer used, delete them; hooks.json starts the bash scripts on every platform"
+PROBES=$(ls -d .github/agents/probe-agent.agent.md .github/prompts/probe-*.prompt.md .github/instructions/probe-*.instructions.md hook-probe-0 hook-probe-2 hook-probe-edit 2>/dev/null | tr '\n' ' ')
+[ -z "$PROBES" ] && row PASS "leftover probe files" "none" || row WARN "leftover probe files" "left from a plugin test: ${PROBES% }; remove them with scripts/plugin-probe.sh stop and scripts/hook-verdict.sh clean"
 
 # ---------- 2. detect the stack (facts with sources) ----------
 echo "== detecting stack"
@@ -84,14 +107,14 @@ row PASS "version source" "$CATALOG"
 
 # ---------- 3. run the scripts ----------
 echo "== running scripts (offline)"
-OUT=$(scripts/compile-errors.sh 2>&1); if echo "$OUT" | grep -q "COMPILE OK"; then row PASS "compile-errors.sh (all projects)" "$(echo "$OUT" | head -1)"; elif echo "$OUT" | grep -qiE "offline|No cached version|Could not resolve"; then row WARN "compile-errors.sh (all projects)" "offline cache incomplete: run once  BUILD_OFFLINE=\"\" scripts/compile-errors.sh  then rerun setup"; else row FAIL "compile-errors.sh (all projects)" "$(echo "$OUT" | head -3 | tr '\n' ' ')"; fi
+OUT=$(scripts/compile-errors.sh 2>&1); if echo "$OUT" | grep -q "COMPILE OK"; then row PASS "compile-errors.sh (all projects)" "$(echo "$OUT" | head -1)"; elif echo "$OUT" | grep -qiE "offline|No cached version|Could not resolve"; then row WARN "compile-errors.sh (all projects)" "offline cache incomplete: run once  bash -c 'BUILD_OFFLINE= scripts/compile-errors.sh'  then rerun setup"; else row FAIL "compile-errors.sh (all projects)" "$(echo "$OUT" | head -3 | tr '\n' ' ')"; fi
 # first project that actually has test sources
 FIRST=""; for cand in $PROJECTS; do d="$( [ "$BUILD" = gradle ] && gradle_dir "$cand" || echo "$cand")"; [ -d "$d/src/test" ] && { FIRST="$cand"; break; }; done
 if [ $QUICK -eq 0 ] && [ -n "$FIRST" ]; then
   P="${FIRST#:}"
   OUT=$(scripts/test-summary.sh "$P" 2>&1); if echo "$OUT" | grep -qE "^TESTS"; then row PASS "test-summary.sh ($P)" "$(echo "$OUT" | head -1)"; else row FAIL "test-summary.sh ($P)" "$(echo "$OUT" | head -2 | tr '\n' ' ')"; fi
   if [ -n "$(find . \( -path '*/build/reports/jacoco/*.xml' -o -path '*/target/site/jacoco/jacoco.xml' \) 2>/dev/null | head -1)" ]; then
-    OUT=$(java scripts/CoverageGaps.java "**" 70 3 2>&1); echo "$OUT" | grep -q "COVERAGE SUMMARY" && row PASS "CoverageGaps.java" "$(echo "$OUT" | head -1)" || row FAIL "CoverageGaps.java" "$(echo "$OUT" | head -1)"
+    OUT=$(java scripts/CoverageGaps.java all 70 3 2>&1); echo "$OUT" | grep -q "COVERAGE SUMMARY" && row PASS "CoverageGaps.java" "$(echo "$OUT" | head -1)" || row FAIL "CoverageGaps.java" "$(echo "$OUT" | head -1)"
   else row WARN "CoverageGaps.java" "no JaCoCo XML report found after the test run; enable the XML report"; fi
 else row WARN "test-summary.sh / CoverageGaps.java" "skipped (--quick, or no project with src/test found)"; fi
 OUT=$(scripts/dep-tree.sh 2>&1); echo "$OUT" | grep -q "DEPTREE" && row PASS "dep-tree.sh" "$(echo "$OUT" | head -1)" || row FAIL "dep-tree.sh" "$(echo "$OUT" | head -1)"
@@ -102,7 +125,7 @@ TARGET=$(( ${JAVA_LEVEL%%,*} > 0 ? ${JAVA_LEVEL%%,*} : JV )); OUT=$(scripts/jdk-
 if [ $QUICK -eq 0 ]; then
   OUT=$(scripts/rewrite.sh org.openrewrite.java.RemoveUnusedImports 2>&1)
   if echo "$OUT" | grep -qE "no changes proposed|files="; then row PASS "rewrite.sh (OpenRewrite, offline)" "$(echo "$OUT" | grep -m1 -E 'no changes proposed|files=')"
-  elif echo "$OUT" | grep -qiE "offline|No cached version"; then row WARN "rewrite.sh (OpenRewrite)" "plugin not cached: run once  BUILD_OFFLINE=\"\" scripts/rewrite.sh org.openrewrite.java.RemoveUnusedImports  then rerun setup"
+  elif echo "$OUT" | grep -qiE "offline|No cached version"; then row WARN "rewrite.sh (OpenRewrite)" "plugin not cached: run once  bash -c 'BUILD_OFFLINE= scripts/rewrite.sh org.openrewrite.java.RemoveUnusedImports'  then rerun setup"
   elif echo "$OUT" | grep -qiE "Could not resolve|Could not find"; then row FAIL "rewrite.sh (OpenRewrite)" "mirror cannot serve org.openrewrite: $(echo "$OUT" | grep -m1 -iE 'Could not (resolve|find)' | head -c 120)"
   else row FAIL "rewrite.sh (OpenRewrite)" "$(echo "$OUT" | grep -m1 -iE 'FAILED|error' | head -c 150)"; fi
 else row WARN "rewrite.sh" "skipped (--quick)"; fi

@@ -1,7 +1,7 @@
 ---
 description: "Run a framework/library migration (JUnit4->5, javax->jakarta, Log4j->SLF4J, ...) phased and recipe-first"
 agent: migrator
-argument-hint: "module from -> to - e.g. 'legacy-core junit4 -> junit5'"
+argument-hint: "module | from | to - e.g. legacy-core | junit4 | junit5"
 ---
 Migrate `${input:module}` from ${input:from} to ${input:to}.
 

@@ -14,9 +14,9 @@ repositories stay in a known-good state between upgrades; upgrade planning start
 |---|---|
 | Runner | `scripts/rewrite.sh` + `scripts/rewrite-init.gradle`: dry run by default, no build-file changes, per-module summary, loud failure. Maven path equivalent. |
 | Recipes in use | upgrader (Java, Spring Boot, Hibernate, Jackson), migrator (JUnit, Mockito, Hamcrest, Jakarta, logging, Joda, Guava, HttpClient), security-fixer (dependency bumps) |
-| Bundles | `rewrite.yml`: Java21Upgrade, Java21UpgradeMinimal, SpringBoot3Upgrade, TestStackModernise, SecurityHygiene (proprietary), BumpDependency, PostMigrationCleanup |
+| Bundles | `rewrite.yml`: Java21Upgrade, Java21UpgradeMinimal, SpringBoot3Upgrade, TestStackModernise, SecurityHygiene (proprietary), BumpDependency, PostMigrationCleanup, LoggingHygiene |
 | Verified | Gradle init-script path on `examples/sample-app`: core recipe, JUnit 4 -> 5 bundle, Java 21 minimal bundle. Recipe names checked against the jars. |
-| Verified at the office | First online run resolves plugin 7.39.0 and recipe artifacts through the corporate mirror (2026-10-19). |
+| Verified behind a mirror | First online run resolves plugin 7.39.0 and recipe artifacts through an internal repository mirror (2026-10-19). |
 | Not in use | Proprietary artifacts (`rewrite-java-security`, `io.moderne.recipe:*`), Moderne CLI, scheduled runs, cross-repository inventory |
 
 ## 3. Recipe tiers

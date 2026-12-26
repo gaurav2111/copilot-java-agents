@@ -1,12 +1,29 @@
 # Prompt reference: what to type, what runs underneath
 
-One entry per prompt. "Type" is the line you enter in Copilot Chat (Agent mode, the prompt's agent gets selected by
-the prompt itself). "Runs" lists the commands the agent executes for that prompt, so you can run them yourself first,
-from the repository root, and compare. Every prompt stops at G1 (facts and questions), then at G2 (plan), then at each
-COMMIT POINT, where you commit. Nothing below runs git or downloads anything.
+One entry per prompt. "Type" is the line you enter in Copilot Chat in Agent mode. Each prompt names its agent in an
+`agent:` line; the table below lists them. Whether the JetBrains plugin switches to that agent by itself is not
+documented and depends on the plugin version, so select the agent in the picker first until `scripts/plugin-probe.sh`
+has shown that your version does it. "Runs" lists the commands the agent executes for that prompt, so you can run them
+yourself first, from the repository root, and compare. Every prompt stops at G1 (facts and questions), then at G2 (plan), then at each
+COMMIT POINT, where you commit. Nothing below changes the repository through git or installs anything; git is only read
+(status, log, diff). `/fix-cves` reads version data, and `scripts/rewrite.sh` its recipes, from your artifact repository.
 
-Arguments after the prompt name are separated by `|` where the prompt has more than one; the order follows the
-argument hint shown by the plugin. Leave one out and the plugin asks, or the default applies.
+Arguments after the prompt name are separated by `|` where the prompt has more than one; the order is the one in the
+prompt's `argument-hint` line. What the plugin does with them (fill the variables, ask for each value, or pass the text
+on as typed) also depends on the plugin version; `scripts/plugin-probe.sh` shows it. If an agent's first reply asks what
+you meant or shows `${input:` text, repeat the arguments as a plain sentence. On a plugin that fills the variables by
+name, type `name=value` pairs instead; `scripts/plugin-probe.sh names` lists the names of every prompt.
+
+| Agent to select | Prompts |
+|---|---|
+| `planner` | `/plan`, `/review-upgrade-pr` |
+| `upgrader` | `/upgrade-java`, `/upgrade-spring-boot` |
+| `migrator` | `/migrate` |
+| `security-fixer` | `/fix-cves`, `/fix-sast` |
+| `test-engineer` | `/add-tests`, `/unit-tests`, `/raise-coverage`, `/add-integration-test`, `/integration-tests` |
+| `log-engineer` | `/add-logs`, `/fix-logs` |
+| `docs-writer` | `/document` |
+| any (no agent line) | `/setup`; `/resume` (select the agent the plan names) |
 
 In PowerShell or cmd, put `bash ` in front of every command that starts with `scripts/` (`bash scripts/setup-check.sh`).
 Commands that start with `java`, `./gradlew` or `bash -c` run as they are written here.
@@ -50,13 +67,13 @@ Runs (which ones depends on the task):
 ```
 bash -c "scripts/compile-errors.sh <module>; scripts/dep-tree.sh"                                 # upgrade
 bash -c "scripts/dep-tree.sh; java scripts/CveTriage.java <findings.csv> build/deptree.txt"       # security
-java scripts/CoverageGaps.java "**" <threshold> 15                                                # tests
+java scripts/CoverageGaps.java all <threshold> 15                                                # tests
 ```
 
 ## /upgrade-java
 Upgrades a module to a target Java version: wrapper and toolchain facts, recipe first, residue second, tests and startup last.
 
-Type: `/upgrade-java order-service 21`
+Type: `/upgrade-java order-service | 21`
 
 Runs:
 ```
@@ -77,7 +94,7 @@ Cleanup afterwards: `com.example.PostMigrationCleanup`.
 ## /upgrade-spring-boot
 Upgrades Spring Boot for a module or the whole reactor; properties, Jakarta and test-slice changes by recipe, residue by hand.
 
-Type: `/upgrade-spring-boot all 3.5` or `/upgrade-spring-boot billing 4.0`
+Type: `/upgrade-spring-boot all | 3.5` or `/upgrade-spring-boot billing | 4.0`
 
 Runs:
 ```
@@ -95,13 +112,13 @@ The repository's own bundle with the internal parent bump is `com.example.Spring
 ## /migrate
 A framework or library migration, phased and recipe-first: JUnit 4 to 5, javax to jakarta, Log4j to SLF4J, Mockito, AssertJ.
 
-Type: `/migrate legacy-core junit4 -> junit5`
+Type: `/migrate legacy-core | junit4 | junit5`
 
 Runs:
 ```
 bash -c "grep -rl 'org.junit.Test' --include=*.java legacy-core/src/test | wc -l"         # inventory, as counts (the agent's call also covers src/main and the top sub-packages)
 bash -c "scripts/checkpoint.sh legacy-core; grep -i '^[^|]*junit4' .github/RECIPES.md"    # baseline and recipe row
-bash -c "./gradlew --offline -q :legacy-core:test :legacy-core:jacocoTestReport; java scripts/CoverageGaps.java '**' 60 20"   # coverage must not drop
+bash -c "./gradlew --offline -q :legacy-core:test :legacy-core:jacocoTestReport; java scripts/CoverageGaps.java all 60 20"   # coverage must not drop
 scripts/dep-path.sh junit:junit legacy-core            # where the old library comes from
 scripts/rewrite.sh org.openrewrite.java.testing.junit5.JUnit4to5Migration org.openrewrite.recipe:rewrite-testing-frameworks
 scripts/rewrite.sh org.openrewrite.java.testing.junit5.JUnit4to5Migration org.openrewrite.recipe:rewrite-testing-frameworks --apply
@@ -146,11 +163,11 @@ is the place for the repository's own choice of security recipes.
 ## /add-tests
 Unit tests for named classes, in the module's existing test style.
 
-Type: `/add-tests order-service PricingEngine,OrderService`
+Type: `/add-tests order-service | PricingEngine,OrderService`
 
 Runs:
 ```
-java scripts/CoverageGaps.java "**" --class PricingEngine                                    # coverage before, from the report as it stands
+java scripts/CoverageGaps.java all --class PricingEngine                                    # coverage before, from the report as it stands
 scripts/checkpoint.sh order-service --tests PricingEngineTest --coverage PricingEngine      # the test class alone, and the class's coverage by it
 ```
 
@@ -162,7 +179,7 @@ Type: `/unit-tests order-service | OrderController` or `/unit-tests order-servic
 Runs:
 ```
 java scripts/TestMatrix.java order-service OrderController          # before: method rows, and the legend of the case keys that appear
-java scripts/CoverageGaps.java "**" 100 30                          # ordering for a package or 'all', when a JaCoCo report exists
+java scripts/CoverageGaps.java all 100 30                          # ordering for a package or 'all', when a JaCoCo report exists
 scripts/checkpoint.sh order-service --tests OrderControllerTest --matrix OrderController     # per class: the test class alone, and the matrix after
 scripts/checkpoint.sh order-service                                 # after each batch: the module's whole test task
 ```
@@ -171,13 +188,13 @@ A package or `all` prints one line per class and writes the full matrix to `buil
 ## /raise-coverage
 Raises a module's line coverage to a target, riskiest under-covered classes first.
 
-Type: `/raise-coverage billing 75 6`
+Type: `/raise-coverage billing | 75 | 6`
 
 Runs:
 ```
-bash -c "./gradlew --offline -q :billing:test :billing:jacocoTestReport; java scripts/CoverageGaps.java '**' 75 15"   # gap list; the same call again at the end
+bash -c "./gradlew --offline -q :billing:test :billing:jacocoTestReport; java scripts/CoverageGaps.java all 75 15"   # gap list; the same call again at the end
 scripts/checkpoint.sh billing --tests <TestClass> --coverage <Class>                         # per class
-./gradlew --offline -q :billing:pitest -Ppitest.targetClasses=<fqcn> -Ppitest.targetTests=<fqcn>Test   # only if PIT is configured
+./gradlew --offline -q :billing:pitest "-Ppitest.targetClasses=<fqcn>" "-Ppitest.targetTests=<fqcn>Test"   # only if PIT is configured; PowerShell needs the quotes
 ```
 Maven: `./mvnw -o -q -pl billing -am verify -DskipITs` in place of the `./gradlew` part.
 `--coverage` reports the class by the tests of that one run, so the module's coverage report holds only that run until the whole-module call at the end.
@@ -185,7 +202,7 @@ Maven: `./mvnw -o -q -pl billing -am verify -DskipITs` in place of the `./gradle
 ## /add-integration-test
 One integration test for a business flow, on the narrowest Spring slice, under the integration test policy.
 
-Type: `/add-integration-test order-service 'POST /orders with an out-of-stock item returns 409'`
+Type: `/add-integration-test order-service | POST /orders with an out-of-stock item returns 409`
 
 Runs:
 ```
@@ -290,12 +307,14 @@ A build file newer than the setup report does not stop a resume: the task itself
 | `scripts/rewrite.sh` | OpenRewrite dry run or apply, per-module patch summary | `scripts/rewrite.sh <recipe> <artifact> [--apply] [--module <dir>]` |
 | `scripts/log-lint.sh` | BLOCK and WARN lines for log statements; `--counts` prints one line per kind | `scripts/log-lint.sh order-service --counts` |
 | `scripts/it-env.sh` | integration test facts: profiles, connection values, reachability, substitutes, base classes | `scripts/it-env.sh order-service` |
-| `scripts/hooks-selftest.sh` / `.ps1` | pipes known tool calls through the guard, PASS/FAIL per case, first error line on a script problem, time per guard call | `scripts/hooks-selftest.sh` |
+| `scripts/hooks-selftest.sh` | pipes known tool calls through the guard and starts every entry of `hooks.json`: PASS/FAIL per case, first error line on a script problem, time per guard call | `scripts/hooks-selftest.sh` |
+| `scripts/hook-verdict.sh` | what the Copilot client in this IDE does with a denial from the hook: `start`, three probe lines in the chat, then `HOOK IN IDE` (terminal commands, and which form of denial is obeyed), `FILE EDITS` (path rules) and `EVENTS`, each `PASS`, `FAIL` with the reason or `NOT RUN`; `clean` removes the probe folders | `scripts/hook-verdict.sh start`, then `scripts/hook-verdict.sh` |
+| `scripts/plugin-probe.sh` | how the plugin treats prompt arguments, the `agent:` line of a prompt and `applyTo`: `start` writes six probe files and prints four chat lines and what each reply means, `stop` removes the files, `names` lists the variable names of every prompt | `scripts/plugin-probe.sh start`, then `scripts/plugin-probe.sh stop` |
 | `scripts/cve-flow.sh` | report to verdict table with the delta policy column | `scripts/cve-flow.sh xray.json --module order-service --min-severity HIGH` |
 | `java scripts/XrayToFindings.java` | Xray JSON to findings.csv, one row per artifact and CVE | `java scripts/XrayToFindings.java xray.json findings.csv --min-severity HIGH` |
-| `java scripts/CveTriage.java` | direct or transitive, resolved version, strategy per CVE | `java scripts/CveTriage.java findings.csv build/deptree.txt` |
+| `java scripts/CveTriage.java` | direct or transitive, resolved version, strategy per CVE; `--min-severity HIGH` leaves out what is below | `java scripts/CveTriage.java findings.csv build/deptree.txt` |
 | `java scripts/BomFix.java` | resolved vs BOM-managed vs fix, hop size, override property | `java scripts/BomFix.java <g:a> <fix> --module order-service` |
-| `java scripts/CoverageGaps.java` | ranked under-covered classes from JaCoCo XML; `--class` prints one class | `java scripts/CoverageGaps.java "**" 70 15` |
+| `java scripts/CoverageGaps.java` | ranked under-covered classes from JaCoCo XML; `--class` prints one class | `java scripts/CoverageGaps.java all 70 15` |
 | `java scripts/TestMatrix.java` | methods x cases x what tests mention; one line per class for a module | `java scripts/TestMatrix.java order-service OrderService` |
 | `java scripts/LogAudit.java` | log statements by level and flag, config findings; `--summary` prints the three count lines | `java scripts/LogAudit.java order-service 25 --csv build/log-statements.csv` |
 | `java scripts/LogVolume.java` | GB and $ per day per statement from a sink export | `java scripts/LogVolume.java export.csv build/log-statements.csv --price-per-gb 0.50` |
@@ -306,7 +325,7 @@ Environment switches:
 
 | Variable | Effect |
 |---|---|
-| `BUILD_OFFLINE=""` | one online build when a dependency is not cached |
+| `BUILD_OFFLINE=` (empty) | one online build when a dependency is not cached: `bash -c "BUILD_OFFLINE= scripts/compile-errors.sh"`, a form that works in PowerShell, cmd and bash |
 | `BUILD_TOOL=maven` | force Maven when both build files exist |
 | `AGENT_GRADLE_FLAGS` | extra Gradle flags for the compile and test invocations, for example `--configuration-cache --parallel`; empty by default |
 | `REPO_URL`, `REPO_USER`, `REPO_TOKEN` | the artifact repository BomFix reads, behind a mirror |

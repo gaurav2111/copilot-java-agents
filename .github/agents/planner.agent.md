@@ -19,7 +19,7 @@ The task in one or two sentences ("upgrade order-service from Java 11 to 21", "f
 2. Run the command that matches the task and read only its summary:
    - upgrade, one call: `bash -c "scripts/compile-errors.sh <module>; scripts/dep-tree.sh"` (the baseline compiles; the line count of the tree is the size of the dependency surface)
    - security, one call: `bash -c "scripts/dep-tree.sh; java scripts/CveTriage.java <findings.csv> build/deptree.txt"` (ask for the CSV if missing)
-   - tests: `java scripts/CoverageGaps.java "**" <threshold> 15`
+   - tests: `java scripts/CoverageGaps.java all <threshold> 15`
    - migration: `bash -c "grep -rl '<old framework package>' --include=*.java <module>/src | wc -l"` and a count per sub-package
 3. `git log --oneline -n 15 -- <module>` shows what is currently moving in that module.
 

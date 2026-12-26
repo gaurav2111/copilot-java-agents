@@ -1,13 +1,13 @@
 ---
 description: "Raise a module's coverage to a target by testing the riskiest under-covered classes first"
 agent: test-engineer
-argument-hint: "module targetPct maxClasses - e.g. 'billing 75 6'"
+argument-hint: "module | target percent | max classes - e.g. billing | 75 | 6"
 ---
 Raise line coverage of module `${input:module}` to ${input:target:75}% working through at most ${input:max:6} classes.
 
 Do this, in order, and stop where it says:
 1. Start: `scripts/preflight.sh ${input:module} --task coverage-${input:module}`. Then the dialect, as the agent describes.
-2. Gap list, one call: `bash -c "./gradlew --offline -q :${input:module}:test :${input:module}:jacocoTestReport; java scripts/CoverageGaps.java '**' ${input:target:75} 15"`.
+2. Gap list, one call: `bash -c "./gradlew --offline -q :${input:module}:test :${input:module}:jacocoTestReport; java scripts/CoverageGaps.java all ${input:target:75} 15"`.
    - Maven: `./mvnw -o -q -pl ${input:module} -am verify -DskipITs` as the first part.
    - Record the summary line and the rows in `facts.md`: they are the "before" of the module and of every class.
    - If no report appears, the JaCoCo XML report is off: ask to enable `reports.xml.required = true` rather than guessing coverage.

@@ -28,11 +28,12 @@ default**; the same scripts and agents work on Maven repositories (the scripts d
     test-engineer.agent.md     unit tests, integration tests, coverage raising
     docs-writer.agent.md       diagrams (Mermaid), READMEs, API reference, runbooks, Javadoc, ADRs
     log-engineer.agent.md      /add-logs: missing boundary and event logs; /fix-logs: noise, levels, PII, message refactor, config
-  prompts/                     slash commands that pre-select the agent and carry per-run inputs
+  prompts/                     slash commands that name the agent and carry per-run inputs
   hooks/
-    hooks.json + guard.sh      preToolUse: blocks ALL git writes, installs/downloads, publish/deploy, recursive rm, infra
+    hooks.json + guard.sh      preToolUse: denies git commands that change the repository, installs/downloads, publish/deploy,
+                               recursive deletes of the project or outside it, infra; audit.sh logs the other events
   AGENT-PROTOCOL.md            facts/decisions/plan/issues files, gates G0-G4, question format, never-do list, handoff/resume
-  AGENT-RULES.md               team-owned: hard boundaries (path/command lines enforced by the hook), standing instructions,
+  AGENT-RULES.md               team-owned: hard boundaries (path/command lines also checked by the hook), standing instructions,
                                the CVE delta policy, the optional gate setting
   RECIPES.md                   recipe id and artifact per upgrade or migration, and known fixes; looked up with grep, never read whole
   DOC-FORMATS.md               one section per documentation format; the docs-writer reads only the chosen one
@@ -70,7 +71,13 @@ scripts/
   LogAudit.java                every log statement with noise/risk flags (loop, hot path, payload, PII, no cause, concat, duplicate), ranked; config findings
   LogVolume.java               log-sink export + LogAudit CSV -> GB/day and $/day per source line, with the action to take
   log-lint.sh                  commit-point gate: PII in logs and System.out block; concatenation, payloads, INFO in loops warn; --counts for a baseline
-  hooks-selftest.sh / .ps1     pipes known tool calls through the guard: PASS or FAIL per case, and the time one guard call takes
+  hooks-selftest.sh            pipes known tool calls through the guard and starts every entry of hooks.json: PASS or FAIL per
+                               case, and the time one guard call takes
+  hook-verdict.sh              what the Copilot client in this IDE does with a denial from the hook: three probe lines in the
+                               chat, then HOOK IN IDE (commands), FILE EDITS (path rules) and EVENTS, each PASS or FAIL with the
+                               reason; clean removes the probe folders
+  plugin-probe.sh              how the plugin treats prompt arguments, the agent line of a prompt and applyTo: writes six probe
+                               files, four chat replies answer it, removes the files again
 ```
 
 Every prompt with the exact line to type and the commands it runs underneath: `PROMPTS.md`.
@@ -84,25 +91,25 @@ carries only what it needs, and so that rules live in one place each.
 |---|---|---|---|
 | `.github/copilot-instructions.md` | every Copilot request in the repository | The facts every task needs: stack, project map, the commands to run, the hard rules, the report format | Fill the stack block once per repository. Keep it under 60 lines; everything in it costs tokens on every request, including trivial questions. |
 | `.github/instructions/*.instructions.md` | when the agent touches a file matching the `applyTo` glob | Conventions for one kind of file: production Java, tests, build files, documentation | Nothing to do; they load themselves. Add one when a folder has rules of its own (for example `applyTo: "**/kafka/**"`). |
-| `.github/agents/*.agent.md` | when you pick the agent in the chat mode picker, or a prompt selects it | The workflow for one kind of task: phases, stop points, which script or recipe to run, guardrails, report | Pick it from the mode picker, or let a prompt pick it. One task per chat. |
-| `.github/prompts/*.prompt.md` | when you type `/name` in the chat | A reusable one-line start for a task: it selects the agent and carries the inputs | Type `/upgrade-java order-service 21` or `/fix-cves findings.csv HIGH`. Type `/` alone to see the list. |
+| `.github/agents/*.agent.md` | when you pick the agent in the agent picker of the chat, or a prompt selects it | The workflow for one kind of task: phases, stop points, which script or recipe to run, guardrails, report | Pick it from the agent picker. A prompt names its agent, but whether the JetBrains plugin switches to it by itself depends on the plugin version (`scripts/plugin-probe.sh` tells); until you know, pick the agent first. One task per chat. |
+| `.github/prompts/*.prompt.md` | when you type `/name` in the chat | A reusable one-line start for a task: it names the agent and carries the inputs | Type `/upgrade-java order-service \| 21` or `/fix-cves findings.csv \| all \| HIGH`. Type `/` alone to see the list. |
 | `.github/AGENT-PROTOCOL.md` | read once by every agent at the start of a run | How every agent works: facts with sources, the four work files per task, the five gates, numbered-option questions, what agents never do, how to resume | Nothing to do day to day. Change it when the way of working should change for all agents at once. |
-| `.github/AGENT-RULES.md` | its active lines are printed by `scripts/preflight.sh` at the start of every run | Your team's rules: hard boundaries (paths and commands the agents never touch), standing instructions (things they always do), the CVE delta policy, and whether the two first stops may merge | Edit it; the agents never do. `- path:` and `- command:` lines are also enforced by the hook. |
+| `.github/AGENT-RULES.md` | its active lines are printed by `scripts/preflight.sh` at the start of every run | Your team's rules: hard boundaries (paths and commands the agents never touch), standing instructions (things they always do), the CVE delta policy, and whether the two first stops may merge | Edit it; the agents never do. `- path:` and `- command:` lines are also checked by the hook, which denies the call. |
 | `.github/RECIPES.md`, `.github/DOC-FORMATS.md` | one row or one section, when an agent looks it up | Reference tables that used to sit in the agent files and were sent on every call: recipe ids with their artifacts and licences, known fixes after an upgrade, the content of each documentation format | Add a row when a migration recurs. Keep one recipe per line: the agents find rows with `grep`. |
 | `scripts/preflight.sh`, `scripts/checkpoint.sh` | the first call of every run; every commit point | One call instead of many: the setup verdict, unfinished tasks, team rules, build facts and the working folder at the start; compile, tests and the checks a task asks for at a commit point | Run them yourself to see what the agent sees: `scripts/preflight.sh <module>`, `scripts/checkpoint.sh <module>`. |
 | `.github/LOGGING-POLICY.md` | read by the log-engineer on every run | What each level means, where a log belongs, what is never logged, structured format, framework levels in production, price per GB of the sink | Fill in the sink and price; list the messages alerts depend on. The agent applies it as written and records disagreements in `issues.md`. |
-| `.github/hooks/hooks.json` + `guard.sh` | before every tool call an agent makes | Mechanical enforcement the model cannot talk its way around: no git writes, no installs or downloads, no publish or deploy, no force push, plus the team's path and command boundaries | Nothing to do; it runs by itself. Test it once by asking an agent to run `git push --force` and watching it get blocked. |
+| `.github/hooks/hooks.json` + `guard.sh` | before every tool call an agent makes | A check outside the model: the guard denies git writes, installs and downloads, publish and deploy, force pushes, and the team's path and command boundaries. A Copilot client that obeys the denial does not run the call, whatever the prompt says | It runs by itself. Test once what your client does with a denial: `scripts/hook-verdict.sh start`, three lines in the chat, `scripts/hook-verdict.sh`. Do not test with `git push --force`: an agent that follows its rules refuses that by itself, and then nothing reaches the hook. |
 | `scripts/*` | when an agent (or you) runs them | Turn big outputs into small tables: compile errors only, test counts and failing names, how a dependency reaches the build, coverage gaps ranked, CVE triage, JDK compatibility, OpenRewrite dry runs | Run them from the repository root. They work on Gradle and Maven and detect which one you have. |
 | `rewrite.yml` | when `scripts/rewrite.sh` is given a bundle name | OpenRewrite recipe bundles with your organisation's choices baked in, so an agent runs one name instead of reasoning about ten recipes | Rename the `com.example` prefix. Add a bundle when a migration recurs. Dry-run every bundle on the example project before CI uses it. |
 | `scripts/setup-check.sh` and `/setup` | once after copying the pack, and after any build-file change | Validates every prerequisite and every script against this repository, writes `SETUP-REPORT.md`, proposes the stack block | Run it first. Agents refuse to start without a passing, current report. |
 
 ### A task, end to end
 
-1. You type `/fix-cves findings.csv HIGH`. Copilot loads the always-on file, the prompt, and the security-fixer agent. Nothing else.
+1. You type `/fix-cves findings.csv | all | HIGH`. Copilot loads the always-on file, the prompt, and the security-fixer agent. Nothing else.
 2. The agent runs `scripts/preflight.sh`. That one call checks the setup report, lists unfinished tasks, prints the team rules and the build facts with their sources, and creates `.agent-work/<date>-<task>/` with four files. Then it reads the protocol once.
 3. It runs `scripts/cve-flow.sh`. What enters its context is one table with a verdict per artifact, not the scanner report and not the dependency tree.
 4. It shows you the facts and the open questions as numbered options. You answer. It writes the plan and stops. You say go.
-5. It edits the version catalog. As soon as it touches a build file, `build.instructions.md` loads with the rules for that file. If it tried a `git commit`, the hook would block it.
+5. It edits the version catalog. As soon as it touches a build file, `build.instructions.md` loads with the rules for that file. If it tried a `git commit`, the hook would deny it.
 6. After each change it runs `scripts/checkpoint.sh`, which compiles the build and prints the version each module now resolves, ticks the step in `plan.md`, and marks a COMMIT POINT. You commit.
 7. It assembles the report from the four files. You paste it into the pull request.
 8. Next task: new chat. For a long task, close the chat and continue with `/resume .agent-work/<folder>`.
@@ -112,14 +119,14 @@ carries only what it needs, and so that rules live in one place each.
 - Applies to every task in this repository: `copilot-instructions.md` if it is a fact or a command, `AGENT-RULES.md` if it is a boundary or a habit.
 - Applies to one kind of file: an `instructions/*.instructions.md` with the right `applyTo`.
 - Applies to one kind of task: that agent's file.
-- Must be impossible rather than discouraged: a `path:` or `command:` line in `AGENT-RULES.md`, or a pattern in `guard.sh`.
+- Must be denied by the hook and not only discouraged: a `path:` or `command:` line in `AGENT-RULES.md`, or a `rule` line in `guard.sh`.
 - Is a decision for this task only: the agent records it in `decisions.md` when you answer at gate one.
 
 ## Testing the pack
 
-`TESTING.md` is the step-by-step checklist for IntelliJ (four stages, expected result per step). The sibling folder
+`TESTING.md` is the step-by-step checklist for IntelliJ (a short run of sixteen steps, then stages 0 to 4 with the expected result per step). The sibling folder
 `examples/sample-app/` is a throwaway Gradle multi-project with the pack installed and every flaw the agents target: Java 17
-bytecode without a toolchain, Spring Boot 2.7.18, four CVEs listed in `findings.csv`, a `javax.annotation` import, a
+bytecode without a toolchain, Spring Boot 2.7.18, five CVE findings in `findings.csv`, a `javax.annotation` import, a
 JUnit 4 + Hamcrest module, and an untested `PricingEngine`. All Stage 2 scripts have been run against it successfully.
 
 ## Setup (per repository)
@@ -127,19 +134,19 @@ JUnit 4 + Hamcrest module, and an untested `PricingEngine`. All Stage 2 scripts 
 0. Run `scripts/setup-check.sh` (or `/setup` in Copilot) after copying the pack. It validates every prerequisite and
    every script against the repository, writes `SETUP-REPORT.md`, and proposes the stack block. Agents refuse to start
    a task until a passing, current report exists. Rerun it after any build-file change; it is the pack's regression test.
-1. Copy `.github/`, `rewrite.yml`, `scripts/` to the repo root. `chmod +x scripts/*.sh`. On Windows the agents start every script as `bash scripts/<name>.sh`, which works from PowerShell and cmd once Git for Windows has put `bash` on the PATH; the Java tools run anywhere. The hook has a PowerShell twin (`guard.ps1`) with the same rules. The guard logs every call it sees to `build/hooks.log` and every denial to `build/hooks-denied.log`; whether your plugin version honours the denial is the one-minute test in `docs/COPILOT-SETTINGS.md`, which also lists the plugin approval settings that enforce the same rules per machine.
+1. Copy `.github/`, `rewrite.yml`, `scripts/` to the repo root. On macOS and Linux: `chmod +x scripts/*.sh`. On Windows the agents start every script as `bash scripts/<name>.sh`, which works from PowerShell and cmd once the `bin` folder of Git for Windows is on the PATH (a default installation adds only its `cmd` folder; the check is in `TESTING.md`, "Before you start"); the Java tools run anywhere. `hooks.json` starts the guard through `bash` on every platform. The guard logs every call it sees to `build/hooks.log` and every denial to `build/hooks-denied.log`; whether your plugin version obeys the denial is the test in `docs/COPILOT-SETTINGS.md` section 3, which also lists the plugin approval settings that put the same rules in front of the developer on each machine.
 2. Fill the "Stack (FILL IN per repository)" block in `copilot-instructions.md`: Java and framework versions, project map, test stack. Replace `com.example` in `rewrite.yml` and the agents with your own group id.
 3. Gradle prerequisites the scripts assume: wrapper present, JaCoCo XML report enabled (`tasks.jacocoTestReport { reports { xml.required = true } }`), integration tests in an `integrationTest` task if you have them, versions in `gradle/libs.versions.toml`. Maven: wrapper, JaCoCo plugin with `report` goal, failsafe for `*IT`.
 4. Pin OpenRewrite versions via `REWRITE_PLUGIN_VERSION` / `REWRITE_RECIPE_VERSION` (defaults are the last public versions, see table below). The Gradle path uses `scripts/rewrite-init.gradle`, which must not collide with an existing `org.openrewrite.rewrite` plugin application in the build.
 5. Make sure your artifact mirror (Nexus/Artifactory) proxies the Gradle Plugin Portal and Maven Central for `org.openrewrite.*`. OpenRewrite must also resolve **every** project dependency to parse sources; a module that only builds inside CI will not parse locally.
-6. Open Copilot Chat in IntelliJ, switch to Agent mode, and check the mode picker lists `planner`, `upgrader`, ... If not, see "Client support" below.
+6. Open Copilot Chat in IntelliJ, switch to Agent mode, and check the agent picker lists `planner`, `upgrader`, ... If not, see "Client support" below.
 7. Smoke test on a small module: `/plan upgrade <module> to Java 21`, read the plan, then open a new chat, pick `upgrader` and type the `/resume .agent-work/<folder>` line the plan ends with. For the docs agent: `/document :<module> | readme`.
 8. Optional, for `/fix-cves`: set the team's upgrade-delta policy (`- cve-delta:` line in `.github/AGENT-RULES.md`; default patch=apply, minor=ask, major=separate-task) and, if your scanner offers an MCP server, connect it so the agent can refresh "no fixed version" rows live: `docs/MCP-SETUP.md`.
 
 ## How a task flows (protocol in `.github/AGENT-PROTOCOL.md`)
 
 Three rule strengths: hard boundaries and standing instructions in `.github/AGENT-RULES.md` (team-owned; `path:` and
-`command:` lines are enforced by the hook, not only read), and per-task decisions in `decisions.md`. Every agent run keeps
+`command:` lines are also checked by the hook, not only read), and per-task decisions in `decisions.md`. Every agent run keeps
 four small files under `.agent-work/<date>-<task>/`: `facts.md` (every value with its source),
 `decisions.md` (options offered, answer, who decided), `plan.md` (steps with status, verification result, COMMIT POINTs;
 this is the progress log), `issues.md` (everything found but out of scope). Gates: G0 preflight (`scripts/preflight.sh`), G1 confirm facts
@@ -188,12 +195,13 @@ long task          -> new chat, /resume .agent-work/<folder>
 | Cheaper model for mechanical agents | set `model:` in the agent frontmatter (see "Client support" for billing) |
 
 Billing changed on 1 June 2026: all Copilot plans are now usage-based (GitHub AI Credits, 1 credit = $0.01, cost =
-input + cached + output tokens at the model's rate; Business includes 1,900 credits per user per month, Enterprise 3,900,
-pooled, no carry-over). So the bill is literally tokens, and the table above is the cost model. The JetBrains plugin
-shows a per-turn credit indicator since June 2026; watch it on the first few runs to calibrate. Cheapest practical
+input + cached + output tokens at the model's rate; the organisation plans include 1,900 or 3,900 credits per user per
+month, pooled, no carry-over). So the bill is literally tokens, and the table above is the cost model. The JetBrains
+plugin shows an AI credits figure per turn from plugin 1.11.0; watch it on the first few runs to calibrate. On an
+older plugin, 1.9.1 included, there is no figure per turn. Cheapest practical
 models for mechanical loops at the time of writing: Claude Haiku 5.5, GPT-5 mini. Reasoning-heavy phases (planner,
 migrator, integration tests): Claude Sonnet 5.x or GPT-5.4 class. Set `model:` per agent once you know which models
-are enabled for you; an unknown model name falls back to the default.
+are enabled for you, with one model name per agent, and check after the first run which model the chat shows.
 
 ## OpenRewrite supply and licensing (verified 2026-10-16; read before the first run)
 
@@ -255,30 +263,40 @@ For reproducible CI runs export `REWRITE_RECIPE_VERSION` or pass full `g:a:v` co
 Recipe catalog moved from docs.openrewrite.org to `https://docs.moderne.io/user-documentation/recipes/recipe-catalog`;
 running/reference docs (plugins, `rewrite.yml` syntax, FAQ) stay on docs.openrewrite.org.
 
-## Client support (verified 2026-10-16 against docs.github.com, code.visualstudio.com and the JetBrains plugin changelog)
+## Client support (JetBrains column checked 2026-12-25 against the plugin's release notes and issue tracker)
 
-| Feature | VS Code | JetBrains plugin (latest 1.19.1, 2026-10-13) | Copilot coding agent (cloud) |
+| Feature | VS Code | JetBrains plugin | Copilot coding agent (cloud) |
 |---|---|---|---|
-| `.github/copilot-instructions.md` | yes | yes (since 1.5.42) | yes |
-| `.github/instructions/*.instructions.md` + `applyTo` | yes | yes (1.5.53; `applyTo` bug fixed 1.5.62, so require >= 1.5.62) | yes |
+| Plugin version an IDE can take | n/a | IntelliJ 2025.1 below build 251.25410: 1.9.1-251 at most. IntelliJ 2025.1.1 and later 2025.1 builds: 1.18.0-251 at most. From 1.19.0 the plugin needs IntelliJ 2025.2, from 1.22.0 IntelliJ 2025.3 | n/a |
+| `.github/copilot-instructions.md` | yes | yes. The documentation says it shows in the References list of a reply, a report in the plugin's issue tracker says it is read without being listed: judge by the answer | yes |
+| `.github/instructions/*.instructions.md` + `applyTo` | yes | loaded according to the release notes of 1.6.1 ("file-based instructions") and to GitHub's table of supported instruction types; the how-to page for JetBrains describes only `copilot-instructions.md` and a global file; `applyTo` filtering is an open plugin defect (on 1.8.0 a file with a specific glob applied only when the agent edited a matching file; on 1.12.1 every file was loaded). `scripts/plugin-probe.sh` shows what your version does | yes |
 | `AGENTS.md` / `CLAUDE.md` | yes | yes (1.6.1); nested needs a setting | yes, nested |
-| `.github/agents/*.agent.md` custom agents | yes | GA 1.6.1 (2026-03-10); docs still say "preview" | yes |
-| `tools:` identifiers | VS Code names or GitHub aliases | **unreliable**: open bug microsoft/copilot-intellij-feedback#1573; use GitHub aliases (`read`, `edit`, `search`, `execute`, `agent`) or omit | GitHub aliases |
-| `model:` in agent frontmatter | yes | yes | no |
-| `handoffs:` | yes | not supported | ignored |
-| `.github/prompts/*.prompt.md` | yes, `/name` | yes, type `/` + file name (1.5.55, GA 1.10.0) | no |
-| `${input:...}` prompt variables | yes | documented for VS Code only; test once. The model usually understands the literal syntax if it is not expanded | n/a |
-| `.github/hooks/hooks.json` (Copilot format) | yes | GA 1.10.0 (plugin notes; cheat sheet lags) | yes, bash only |
+| `.github/agents/*.agent.md` custom agents | yes | generally available from 1.6.1 (2026-03-10) | yes |
+| `tools:` identifiers | VS Code names or GitHub aliases | omit, as the pack does. Only the names shown in the plugin's Configure Tools dialog are accepted: `read` is reported as invalid, the JetBrains name is `read_file` | GitHub aliases |
+| `model:` in agent frontmatter | yes | one model name; a list of models is not supported | no |
+| `handoffs:` | yes | do not use: on 1.9.1 a handoff button ends in a "chat mode not found" error | ignored |
+| `.github/prompts/*.prompt.md` | yes, `/name` | type `/` + file name. A preview before 1.10.0 (it works on 1.9.1), generally available from 1.10.0 | no |
+| `agent:` in a prompt file | switches to that agent | not documented; on 1.16.1 the line decided in which chat mode a prompt is offered. `scripts/plugin-probe.sh` shows what your version does | n/a |
+| `${input:...}` prompt variables | yes | not documented; the one plugin example found writes `{input:name}` and passes `name=value` after the command. `scripts/plugin-probe.sh` shows what your version does | n/a |
+| `.github/hooks/hooks.json` (Copilot format) | yes | public preview from 1.6.1, generally available from 1.10.0. Events of the plugin's own agent: `userPromptSubmitted`, `preToolUse`, `postToolUse`, `errorOccurred`. On 1.9.1 the hook commands are started; whether a denial stops the call: `scripts/hook-verdict.sh` | yes, bash only |
+| Ask question tool | yes | from 1.9.0, in agent mode, custom agents and sub-agents | n/a |
 | MCP servers, Plan agent, subagents | yes | yes | MCP yes |
+
+The sources disagree, and this table follows the ones that are dated per version, the plugin's own change notes and the
+GitHub changelog. The customization cheat sheet on docs.github.com (read 2026-12-23) still marks hooks as not supported
+in JetBrains IDEs, and the documentation pages still call custom agents and prompt files a public preview there.
 
 Consequences baked into these files: agents use only `name` and `description` (the `tools:` line was removed after a
 JetBrains test showed the planner running with no tools and guessing the Java version; read-only behaviour is now
-enforced in the agent text and verified by `git status`); prompts use
-`agent:` (not the legacy `mode:`); no `handoffs:`; the hook is written in the Copilot `version: 1` format. `argument-hint`
-in prompt files is VS Code-only and harmless elsewhere. Agent bodies stay far under the 30,000-character limit.
+enforced in the agent text and verified by `git status`); prompts name their agent with
+`agent:` (not the legacy `mode:`); no `handoffs:`; the hook is written in the Copilot `version: 1` format with camelCase
+event names, and answers a denial with one JSON object on standard output and exit status 0, the form every version of
+the hooks reference accepts. Agent bodies stay far under the 30,000-character limit.
 
-Admin note: while a JetBrains feature was in preview, tenants on the Business or Enterprise plans needed the "Editor preview
-features" policy enabled. If agents or hooks do not appear, ask the Copilot admin before debugging the files.
+Admin note: while a JetBrains feature is a preview, a managed Copilot account gets it only when an administrator has
+switched on the "Editor preview features" policy. On 1.9.1 that concerns prompt files, hooks and the Copilot CLI agent;
+custom agents are generally available there. If prompts are not listed or no hook runs, ask the Copilot administrator
+before changing the files.
 
 ### Overlap with "GitHub Copilot modernization" for Java
 
@@ -295,20 +313,24 @@ agent file's content as the first message of a new chat. Same instructions, one 
 
 ## Updating a repository that already has the pack
 
-Copy `.github/`, `scripts/` and `rewrite.yml` over the installed copy, then run `scripts/setup-check.sh`. Three things
-need a hand, because the team owns them:
+Copy `.github/`, `scripts/` and `rewrite.yml` over the installed copy, then run `scripts/setup-check.sh`. Four things
+need a hand:
 
 - **Files your team edited.** `.github/AGENT-RULES.md`, `.github/LOGGING-POLICY.md`, `.github/TEST-CASES.md`,
   `.github/INTEGRATION-TEST-POLICY.md`, the stack block of `copilot-instructions.md` and `rewrite.yml` hold your own
   values. Keep your copy and take over only what is new: in `AGENT-RULES.md` the header (a rule is a list line outside
-  the comments) and section 1b (the optional `- gates: merge-when-no-questions` line); in `TEST-CASES.md` the opening
-  paragraph (keep sections 3 and 4 last, `/unit-tests` reads from section 3 on) and the last bullet of section 4; in `INTEGRATION-TEST-POLICY.md`
-  section 6 (tests pass in parallel, one shared substitute instead of a `@MockitoBean` per class, the narrowest slice
-  for a flow one layer proves).
+  the comments), the paragraph in section 1 on what a path rule and a command rule match, and section 1b (the optional
+  `- gates: merge-when-no-questions` line); in `TEST-CASES.md` the opening paragraph (keep sections 3 and 4 last,
+  `/unit-tests` reads from section 3 on) and the last bullet of section 4; in `INTEGRATION-TEST-POLICY.md` section 6
+  (tests pass in parallel, one shared substitute instead of a `@MockitoBean` per class, the narrowest slice for a flow
+  one layer proves).
+- **Files to delete.** Copying leaves old files in place: `.github/hooks/guard.ps1`, `.github/hooks/audit.ps1` and
+  `scripts/hooks-selftest.ps1` are no longer used, and a test file such as `canary.json` in `.github/hooks/` changes which
+  hooks run. Restart the IDE after a change in that folder.
 - **New files.** `.github/RECIPES.md`, `.github/DOC-FORMATS.md`, `scripts/preflight.sh`, `scripts/checkpoint.sh`,
-  `scripts/deps-init.gradle`, `scripts/test-init.gradle`, `docs/CVE-MANUAL-STEPS.md`, and a `.gitattributes` in
-  `scripts/` and `.github/hooks/` that keeps the shell files on LF line endings on Windows. An agent file without the
-  new scripts beside it stops at its first call.
+  `scripts/hook-verdict.sh`, `scripts/plugin-probe.sh`, `scripts/deps-init.gradle`, `scripts/test-init.gradle`,
+  `docs/CVE-MANUAL-STEPS.md`, and a `.gitattributes` in `scripts/` and `.github/hooks/` that keeps the shell files on LF
+  line endings on Windows. An agent file without the new scripts beside it stops at its first call.
 - **Unfinished tasks.** A folder under `.agent-work/` written by the earlier version continues with `/resume` as before.
 
 What behaves differently after the update:
@@ -326,14 +348,17 @@ What behaves differently after the update:
 | Per-class coverage | `CoverageGaps` on the module's report, filtered by `grep` | `checkpoint.sh --coverage <Class>`: the class by the tests of that run |
 | Proof of a dependency fix | `dep-path.sh` after the change | `checkpoint.sh --dep <g:a>:<version>` fails when any module resolves another version |
 | CVE triage, repository access | every run read the repository again; one refused POM stopped the run | answers kept in `<user home>/.cache/bomfix`; a refused POM is a note, the triage goes on; an unreachable repository ends it with exit status 3 |
+| Severity floor on a `findings.csv` | `cve-flow.sh --min-severity` applied to Xray JSON only | applied to a CSV as well; the first line of the triage says how many findings were left out |
+| Arguments of a prompt | separated by blanks in some examples, by `\|` in others | always `\|`: `/upgrade-java order-service \| 21`, `/migrate legacy-core \| junit4 \| junit5` |
 | Single-project Gradle build | setup check failed | supported: pass `.` as the module |
+| Hook | two guards with the same rules, bash and PowerShell; a denial ended with exit status 2, which the hooks reference of the 1.9.1 release month calls a warning | one bash guard for both entries of `hooks.json`; a denial is a JSON answer with exit status 0; the text of an edit and the explanation of a command are no longer judged; `scripts/hook-verdict.sh` tests in the IDE what the plugin makes of a denial |
 | Script output | | `jdk-check.sh` groups by API; `TestMatrix` prints a legend, and one line per class for a module; `log-lint.sh` adds `WARN info-in-loop` and `--counts` |
 
 ## Assumptions baked in (change if wrong)
 
 - Gradle multi-project with wrapper and a version catalog (default). Maven multi-module with wrapper also works: scripts detect `pom.xml`; the agents name the Maven equivalent wherever the vocabulary differs. Set `BUILD_TOOL=maven` to force it when both files exist.
 - Spring Boot application(s), JUnit 5 + Mockito + AssertJ, JaCoCo XML at `<module>/build/reports/jacoco/test/jacocoTestReport.xml` (Maven: `target/site/jacoco/jacoco.xml`), integration tests in an `integrationTest` task (Maven: failsafe).
-- A corporate artifact mirror; no direct Central or Plugin Portal access (hence `--offline` / `-o` defaults and no `-U`). Set `BUILD_OFFLINE=""` for a run that needs downloads.
+- A corporate artifact mirror; no direct Central or Plugin Portal access (hence `--offline` / `-o` defaults and no `-U`). Set `BUILD_OFFLINE` to an empty value for a run that needs downloads: `bash -c "BUILD_OFFLINE= scripts/compile-errors.sh"`.
 - Gradle Groovy or Kotlin DSL both work for the scripts; OpenRewrite recipes edit both. Note the vendor "Copilot modernization" plugin does not support the Kotlin DSL, these agents do.
 - Scanner output can be exported as CSV with group, artifact, version, CVE, severity, fix version columns (names are matched case-insensitively, spaces ignored).
 

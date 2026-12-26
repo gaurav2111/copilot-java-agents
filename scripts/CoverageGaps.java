@@ -14,17 +14,18 @@ import java.util.stream.*;
  *
  * Run (JDK 11+, no build needed). Gradle reports live at <module>/build/reports/jacoco/test/jacocoTestReport.xml
  * (XML output must be enabled: reports.xml.required = true); Maven at <module>/target/site/jacoco/jacoco.xml.
- *   java scripts/CoverageGaps.java "**" 70 15                                          # every report under the repo (both layouts)
+ *   java scripts/CoverageGaps.java all 70 15                                           # every report under the repo (both layouts)
  *   java scripts/CoverageGaps.java order-service/build/reports/jacoco/test/jacocoTestReport.xml 80 10
  *   java scripts/CoverageGaps.java order-service/target/site/jacoco/jacoco.xml
- *   java scripts/CoverageGaps.java "**" --class OrderService                           # one class, whatever its coverage
+ *   java scripts/CoverageGaps.java all --class OrderService                            # one class, whatever its coverage
  *
  * Ranking: (missed branches + missed lines) weighted by complexity, so big risky classes come first,
  * not DTOs with one uncovered getter. Classes matching EXCLUDE are skipped (edit the list for your repo).
  *
- * "**" looks where the two build tools write: <module>/build/reports/jacoco/ and, under <module>/target/, in site/,
+ * "all" looks where the two build tools write: <module>/build/reports/jacoco/ and, under <module>/target/, in site/,
  * reports/ and directories named after jacoco or coverage. It does not enter src/ next to a build file, directories
  * whose name starts with a dot, node_modules, or the rest of the build output. A report anywhere else: pass its path.
+ * "**" means the same, but java.exe on Windows replaces it by the file names of the folder before this program sees it.
  */
 public class CoverageGaps {
     static final List<String> EXCLUDE = List.of(
@@ -32,13 +33,13 @@ public class CoverageGaps {
             "Entity", "Constants", "Exception", "Mapper$", "MapperImpl", "Builder", "package-info", "$$", "_");
 
     public static void main(String[] args) throws Exception {
-        String usage = "usage: CoverageGaps <jacoco.xml | \"**\"> [thresholdPct] [topN] [--class Name]";
+        String usage = "usage: CoverageGaps <jacoco.xml | all> [thresholdPct] [topN] [--class Name]";
         List<String> pos = new ArrayList<>(); String wantClass = null;
         for (int i = 0; i < args.length; i++) {
             if (args[i].equals("--class")) { if (++i >= args.length) { System.err.println(usage); System.exit(2); } wantClass = args[i]; }
             else pos.add(args[i]);
         }
-        if (pos.isEmpty()) { System.err.println(usage); System.exit(2); }
+        if (pos.isEmpty() || pos.size() > 3 || !pos.stream().skip(1).allMatch(a -> a.matches("[0-9]{1,6}"))) { System.err.println(usage); System.exit(2); }
         int threshold = pos.size() > 1 ? Integer.parseInt(pos.get(1)) : 70;
         int topN = pos.size() > 2 ? Integer.parseInt(pos.get(2)) : 15;
 
@@ -95,7 +96,7 @@ public class CoverageGaps {
     static String slash(Path p) { return p.toString().replace('\\', '/'); }
 
     static List<Path> resolve(String arg) {
-        if (arg.contains("*")) {
+        if (arg.contains("*") || (arg.equals("all") && !Files.isRegularFile(Paths.get(arg)))) {
             List<Path> out = new ArrayList<>();
             find(Paths.get("."), PROJECT, out);
             Collections.sort(out);

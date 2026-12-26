@@ -12,7 +12,9 @@ import java.util.stream.*;
  *
  * Run (from the repository root):
  *   scripts/dep-tree.sh                                  # Gradle -> build/deptree.txt, Maven -> target/deptree.txt
- *   java scripts/CveTriage.java findings.csv build/deptree.txt
+ *   java scripts/CveTriage.java findings.csv build/deptree.txt [--min-severity High]
+ * --min-severity leaves out the rows below Critical, High, Medium or Low (a CVSS score counts as its severity class). A row
+ * whose severity cannot be read stays in, and the first line says how many there are.
  * Both tree formats are understood (Gradle `dependencies` and Maven `dependency:tree`), auto-detected per line.
  *
  * Output per finding: how it is reached (DIRECT / TRANSITIVE via X / NOT FOUND), resolved version, suggested strategy.
@@ -21,11 +23,19 @@ import java.util.stream.*;
  */
 public class CveTriage {
     public static void main(String[] args) throws Exception {
-        if (args.length < 2) { System.err.println("usage: CveTriage <findings.csv> <deptree.txt>"); System.exit(2); }
-        List<Map<String, String>> findings = readCsv(Paths.get(args[0]));
+        int floor = args.length == 4 && args[2].equals("--min-severity") ? rank(args[3]) : 0;
+        if (args.length < 2 || (args.length > 2 && floor == 0)) { System.err.println("usage: CveTriage <findings.csv> <deptree.txt> [--min-severity Critical|High|Medium|Low]"); System.exit(2); }
+        List<Map<String, String>> all = readCsv(Paths.get(args[0])), findings = all;
+        String scope = "";
+        if (floor > 0) {
+            findings = all.stream().filter(f -> rank(f.get("severity")) == 0 || rank(f.get("severity")) >= floor).collect(Collectors.toList());
+            long unknown = findings.stream().filter(f -> rank(f.get("severity")) == 0).count();
+            int below = all.size() - findings.size();
+            scope = " at or above " + args[3] + (below > 0 ? ", " + below + " below it left out" : "") + (unknown > 0 ? ", " + unknown + " without a readable severity kept" : "");
+        }
         Map<String, List<Hit>> paths = parseTree(Paths.get(args[1]));
 
-        System.out.println("CVE TRIAGE (" + findings.size() + " findings)");
+        System.out.println("CVE TRIAGE (" + findings.size() + " findings" + scope + ")");
         System.out.println("cve | severity | artifact | current -> fix | reach | resolved | via | strategy");
         Set<String> seen = new LinkedHashSet<>();
         for (Map<String, String> f : findings) {
@@ -73,6 +83,13 @@ public class CveTriage {
                     f.getOrDefault("cve", "?"), f.getOrDefault("severity", "?"), ga,
                     f.getOrDefault("version", "?"), fix, reach, resolved, via, strategy);
         }
+    }
+
+    /** 4 critical, 3 high, 2 medium, 1 low, 0 not readable. Scanners write a word or a CVSS score. */
+    static int rank(String severity) {
+        String s = severity == null ? "" : severity.trim().toLowerCase(Locale.ROOT);
+        if (s.matches("(10|[0-9])([.][0-9]+)?")) { double score = Double.parseDouble(s); return score >= 9 ? 4 : score >= 7 ? 3 : score >= 4 ? 2 : score > 0 ? 1 : 0; }
+        return s.startsWith("crit") ? 4 : s.startsWith("hi") ? 3 : s.startsWith("med") || s.startsWith("mod") ? 2 : s.startsWith("lo") ? 1 : 0;
     }
 
     static List<Map<String, String>> readCsv(Path p) throws IOException {
