@@ -1,5 +1,8 @@
 # Copilot agents for Java maintenance
 
+**New here?** Begin with [START-HERE.md](START-HERE.md): what the pack does, a try-out on the sample project in about
+ten minutes, how to put it into your own repository, and which document to read next.
+
 Drop-in `.github/` customisation for GitHub Copilot (IntelliJ / VS Code / coding agent) covering Java version
 upgrades, framework upgrades and migrations, vulnerability fixes, test coverage work, and documentation. **Gradle is the
 default**; the same scripts and agents work on Maven repositories (the scripts detect `pom.xml`). Built around two ideas:
