@@ -54,7 +54,7 @@ scripts/
   test-init.gradle             init script behind test-summary.sh: the test tasks of one project, with a pattern, in one invocation
   jdk-check.sh                 jdeps --jdk-internals, jdeprscan --for-removal (with the module classpath), trouble-spot grep
   classpath-init.gradle        init script giving jdk-check the runtime classpath of every project without build changes
-  setup-check.sh               validates prerequisites + every script against the repo; writes SETUP-REPORT.md
+  setup-check.sh               validates prerequisites + the core scripts against the repo; writes SETUP-REPORT.md
   rewrite.sh                   OpenRewrite dry run/apply without touching the build; prints patch summary; --module <dir> applies one module's part only;
                                --apply after an unchanged dry run applies that patch without parsing the build again
   rewrite-init.gradle          Gradle init script used by rewrite.sh (no build.gradle changes)
@@ -82,6 +82,14 @@ scripts/
 
 Every prompt with the exact line to type and the commands it runs underneath: `PROMPTS.md`.
 
+Three documents explain the pack before you open a file:
+
+- `docs/BUSINESS-BRIEF.md`: what the pack does and what it costs, for readers who decide on it and do not read code.
+- `docs/TECHNICAL-GUIDE.md`: how every piece works, with diagrams: what happens when you type a prompt, why there are
+  scripts, how tests and vulnerability fixes are handled, how it compares with prompting a model directly and with
+  OpenRewrite alone, what is measured, and how to change the pack.
+- `docs/WINDOWS-CHECKLIST.md`: the steps to check the pack on a Windows laptop, with the line to look for at each step.
+
 ## What each piece does, and how you use it
 
 Copilot loads customisation files at different moments. The pack is split along those moments so that each request
@@ -90,7 +98,7 @@ carries only what it needs, and so that rules live in one place each.
 | Piece | Loaded when | What it is for | How you use it |
 |---|---|---|---|
 | `.github/copilot-instructions.md` | every Copilot request in the repository | The facts every task needs: stack, project map, the commands to run, the hard rules, the report format | Fill the stack block once per repository. Keep it under 60 lines; everything in it costs tokens on every request, including trivial questions. |
-| `.github/instructions/*.instructions.md` | when the agent touches a file matching the `applyTo` glob | Conventions for one kind of file: production Java, tests, build files, documentation | Nothing to do; they load themselves. Add one when a folder has rules of its own (for example `applyTo: "**/kafka/**"`). |
+| `.github/instructions/*.instructions.md` | when the agent touches a file matching the `applyTo` glob | Conventions for one kind of file: production Java, tests, build files, documentation, logging configuration | Nothing to do; they load themselves. Add one when a folder has rules of its own (for example `applyTo: "**/kafka/**"`). |
 | `.github/agents/*.agent.md` | when you pick the agent in the agent picker of the chat, or a prompt selects it | The workflow for one kind of task: phases, stop points, which script or recipe to run, guardrails, report | Pick it from the agent picker. A prompt names its agent, but whether the JetBrains plugin switches to it by itself depends on the plugin version (`scripts/plugin-probe.sh` tells); until you know, pick the agent first. One task per chat. |
 | `.github/prompts/*.prompt.md` | when you type `/name` in the chat | A reusable one-line start for a task: it names the agent and carries the inputs | Type `/upgrade-java order-service \| 21` or `/fix-cves findings.csv \| all \| HIGH`. Type `/` alone to see the list. |
 | `.github/AGENT-PROTOCOL.md` | read once by every agent at the start of a run | How every agent works: facts with sources, the four work files per task, the five gates, numbered-option questions, what agents never do, how to resume | Nothing to do day to day. Change it when the way of working should change for all agents at once. |
@@ -101,7 +109,7 @@ carries only what it needs, and so that rules live in one place each.
 | `.github/hooks/hooks.json` + `guard.sh` | before every tool call an agent makes | A check outside the model: the guard denies git writes, installs and downloads, publish and deploy, force pushes, and the team's path and command boundaries. A Copilot client that obeys the denial does not run the call, whatever the prompt says | It runs by itself. Test once what your client does with a denial: `scripts/hook-verdict.sh start`, three lines in the chat, `scripts/hook-verdict.sh`. Do not test with `git push --force`: an agent that follows its rules refuses that by itself, and then nothing reaches the hook. |
 | `scripts/*` | when an agent (or you) runs them | Turn big outputs into small tables: compile errors only, test counts and failing names, how a dependency reaches the build, coverage gaps ranked, CVE triage, JDK compatibility, OpenRewrite dry runs | Run them from the repository root. They work on Gradle and Maven and detect which one you have. |
 | `rewrite.yml` | when `scripts/rewrite.sh` is given a bundle name | OpenRewrite recipe bundles with your organisation's choices baked in, so an agent runs one name instead of reasoning about ten recipes | Rename the `com.example` prefix. Add a bundle when a migration recurs. Dry-run every bundle on the example project before CI uses it. |
-| `scripts/setup-check.sh` and `/setup` | once after copying the pack, and after any build-file change | Validates every prerequisite and every script against this repository, writes `SETUP-REPORT.md`, proposes the stack block | Run it first. Agents refuse to start without a passing, current report. |
+| `scripts/setup-check.sh` and `/setup` | once after copying the pack, and after any build-file change | Validates every prerequisite and the core scripts against this repository, writes `SETUP-REPORT.md`, proposes the stack block | Run it first. Agents refuse to start without a passing, current report. |
 
 ### A task, end to end
 
@@ -132,7 +140,7 @@ JUnit 4 + Hamcrest module, and an untested `PricingEngine`. All Stage 2 scripts 
 ## Setup (per repository)
 
 0. Run `scripts/setup-check.sh` (or `/setup` in Copilot) after copying the pack. It validates every prerequisite and
-   every script against the repository, writes `SETUP-REPORT.md`, and proposes the stack block. Agents refuse to start
+   the core scripts against the repository, writes `SETUP-REPORT.md`, and proposes the stack block. Agents refuse to start
    a task until a passing, current report exists. Rerun it after any build-file change; it is the pack's regression test.
 1. Copy `.github/`, `rewrite.yml`, `scripts/` to the repo root. On macOS and Linux: `chmod +x scripts/*.sh`. On Windows the agents start every script as `bash scripts/<name>.sh`, which works from PowerShell and cmd once the `bin` folder of Git for Windows is on the PATH (a default installation adds only its `cmd` folder; the check is in `TESTING.md`, "Before you start"); the Java tools run anywhere. `hooks.json` starts the guard through `bash` on every platform. The guard logs every call it sees to `build/hooks.log` and every denial to `build/hooks-denied.log`; whether your plugin version obeys the denial is the test in `docs/COPILOT-SETTINGS.md` section 3, which also lists the plugin approval settings that put the same rules in front of the developer on each machine.
 2. Fill the "Stack (FILL IN per repository)" block in `copilot-instructions.md`: Java and framework versions, project map, test stack. Replace `com.example` in `rewrite.yml` and the agents with your own group id.
@@ -184,9 +192,9 @@ long task          -> new chat, /resume .agent-work/<folder>
 | A procedure lives in one place | the steps of a prompt are in the prompt file, shared rules in the agent file, rules for all agents in the protocol |
 | Repository answers are cached | `BomFix` keeps POMs and version lists on disk; a repeated `/fix-cves` triage makes no network request |
 | Model never reads raw build output | `scripts/compile-errors.sh`, `scripts/test-summary.sh`, `scripts/rewrite.sh` print summaries only |
-| Model never reads raw reports | `CoverageGaps.java`, `CveTriage.java` pre-digest JaCoCo and scanner output into 15-30 lines |
+| Model never reads raw reports | `CoverageGaps.java`, `CveTriage.java` pre-digest JaCoCo and scanner output into one short table: a line per class or per finding |
 | Docs are traced, not crawled | `docs-writer` discovers by `grep` (0 reads), then reads at most 8 files for a flow, 15 for a module, by line range |
-| Bounded exploration | every agent has a read budget in Phase 0 and a "do not read outside the module" rule |
+| Bounded exploration | the agent files limit what is read (the class under test and its collaborator interfaces, a list of candidate files for a document); reaching a limit is a reason to stop at a gate |
 | Plan, confirm, execute | gates G1/G2/G3 in the protocol; questions batched with numbered options, one message |
 | Resume from files, not history | `/resume` reads four small files; long tasks span several short chats |
 | Mechanical edits bypass the model | OpenRewrite composites in `rewrite.yml`; agents hand-fix residue only |
@@ -227,8 +235,8 @@ Three things changed in 2026 that must be settled before agents rely on recipes:
    - Moderne Proprietary (subscription): `rewrite-java-security` (which now also holds `DependencyVulnerabilityCheck`,
      `DependencyLicenseCheck`, `RemoveUnusedDependencies`), every `io.moderne.recipe:*` artifact (Spring Boot 4.1/4.2
      upgrades, "Moderne Edition" composites), and the Moderne CLI for private repositories.
-   The agents are written so that everything essential works with Apache + MSAL. Proprietary recipes are marked as
-   optional in `security-fixer` and `rewrite.yml`.
+   The agents are written so that everything essential works with Apache + MSAL. Recipes that need a subscription are
+   marked in `.github/RECIPES.md`, in `rewrite.yml` and in the guardrails of `security-fixer`, and no agent assumes one.
 3. **Run from the reactor root.** The Maven plugin parses the whole multi-module reactor and runs recipes once over
    the combined model; `-pl <module>` gives a partial model and is unsupported. Scope with `preconditions` in
    `rewrite.yml`, or revert out-of-scope modules afterwards. Budget 8 GB heap for large reactors (`MAVEN_OPTS`). Every
@@ -308,7 +316,7 @@ for the residue, multi-module sequencing, and anything the tool does not cover (
 Linux workstations). The two do not conflict: the modernization plugin reads `copilot-instructions.md` too.
 
 Fallback if your JetBrains version does not show custom agents: keep the agent files (they cost nothing when not
-loaded), and run the prompt files instead. Each prompt file names its agent; where that is unsupported, paste the
+loaded), and run the prompt files instead. Each prompt file names its agent (`/setup` and `/resume` need none); where that is unsupported, paste the
 agent file's content as the first message of a new chat. Same instructions, one extra paste.
 
 ## Updating a repository that already has the pack
@@ -330,7 +338,9 @@ need a hand:
 - **New files.** `.github/RECIPES.md`, `.github/DOC-FORMATS.md`, `scripts/preflight.sh`, `scripts/checkpoint.sh`,
   `scripts/hook-verdict.sh`, `scripts/plugin-probe.sh`, `scripts/deps-init.gradle`, `scripts/test-init.gradle`,
   `docs/CVE-MANUAL-STEPS.md`, and a `.gitattributes` in `scripts/` and `.github/hooks/` that keeps the shell files on LF
-  line endings on Windows. An agent file without the new scripts beside it stops at its first call.
+  line endings on Windows. The start script of an application needs the same, `gradlew text eol=lf` (Maven:
+  `mvnw text eol=lf`) in its own `.gitattributes`; the setup check and every script that starts a build say so when
+  they find Windows line endings there. An agent file without the new scripts beside it stops at its first call.
 - **Unfinished tasks.** A folder under `.agent-work/` written by the earlier version continues with `/resume` as before.
 
 What behaves differently after the update:
@@ -346,10 +356,17 @@ What behaves differently after the update:
 | Planner hand-over | a pasted prompt for the next agent | `/resume .agent-work/<folder>` in a new chat: the executing agent continues in the planner's folder |
 | A second task with the same name on one day | not defined | the finished folder stays, the new one gets a number (`-2`, `-3`) |
 | Per-class coverage | `CoverageGaps` on the module's report, filtered by `grep` | `checkpoint.sh --coverage <Class>`: the class by the tests of that run |
-| Proof of a dependency fix | `dep-path.sh` after the change | `checkpoint.sh --dep <g:a>:<version>` fails when any module resolves another version |
+| Proof of a dependency fix | `dep-path.sh` after the change | `checkpoint.sh --dep <g:a>:<version>` fails when any module resolves another version, when no checked module has the artifact, and when the build cannot tell |
 | CVE triage, repository access | every run read the repository again; one refused POM stopped the run | answers kept in `<user home>/.cache/bomfix`; a refused POM is a note, the triage goes on; an unreachable repository ends it with exit status 3 |
 | Severity floor on a `findings.csv` | `cve-flow.sh --min-severity` applied to Xray JSON only | applied to a CSV as well; the first line of the triage says how many findings were left out |
 | Arguments of a prompt | separated by blanks in some examples, by `\|` in others | always `\|`: `/upgrade-java order-service \| 21`, `/migrate legacy-core \| junit4 \| junit5` |
+| A version the build cannot get, such as one that is not in the offline cache | read as the resolved version: the triage called the row fixed, and `checkpoint.sh --dep` could pass | `UNRESOLVED` in `dep-path.sh`, in the triage and on the `DEPTREE` line, `cannot be judged` in the flow; `checkpoint.sh --dep` fails and names the one online run; a test run that cannot start for that reason says so, where it used to point at the compiler |
+| Another entry of the same classpath that the build cannot get (a new parent or BOM version that is not in the offline cache) | what it would bring in was missing from every report and read as "not found", and a version listed beside it counted as proof, although a BOM can still change it: the flow closed the finding, and `checkpoint.sh --dep` passed | `CANNOT TELL` in `dep-path.sh`, `UNKNOWN` or `INCOMPLETE TREE` in the triage, `cannot be judged` in the flow, and a failed `--dep` check |
+| Dependency reports with the Gradle configuration cache on | the reports of several projects could be written into each other: `dep-path.sh` named the wrong module, and `checkpoint.sh --dep` passed or failed by chance | written one after the other; reports that are mixed all the same count as `NO REPORT` |
+| Artifacts whose names begin the same way (`guava`, `guava-testlib`) | `dep-path.sh` listed them together | only the artifact that was asked for |
+| Triage of a Maven tree | an artifact two levels down was called `DIRECT`, and a classifier was read as the version | `TRANSITIVE` with the dependency that brings it in, and the version |
+| A build that does not start, or a dependency tree that is cut short | `cve-flow.sh` marked every row "not in the dependency tree"; `compile-errors.sh` printed no cause | `dep-tree.sh` prints the cause under its line; `cve-flow.sh` stops with a `STOP:` line and exit status 1 when the tree is empty; a row that a partial tree does not settle is `UNKNOWN` or `INCOMPLETE TREE`; `dep-path.sh` says `NO REPORT` where a report did not run; `compile-errors.sh` prints the first lines of the build; each of them names a start script with Windows line endings |
+| A project checked out with Windows line endings | lines quoted from build files and sources ended with a carriage return | the same output as on a checkout with LF line endings |
 | Single-project Gradle build | setup check failed | supported: pass `.` as the module |
 | Hook | two guards with the same rules, bash and PowerShell; a denial ended with exit status 2, which the hooks reference of the 1.9.1 release month calls a warning | one bash guard for both entries of `hooks.json`; a denial is a JSON answer with exit status 0; the text of an edit and the explanation of a command are no longer judged; `scripts/hook-verdict.sh` tests in the IDE what the plugin makes of a denial |
 | Script output | | `jdk-check.sh` groups by API; `TestMatrix` prints a legend, and one line per class for a module; `log-lint.sh` adds `WARN info-in-loop` and `--counts` |
@@ -358,7 +375,7 @@ What behaves differently after the update:
 
 - Gradle multi-project with wrapper and a version catalog (default). Maven multi-module with wrapper also works: scripts detect `pom.xml`; the agents name the Maven equivalent wherever the vocabulary differs. Set `BUILD_TOOL=maven` to force it when both files exist.
 - Spring Boot application(s), JUnit 5 + Mockito + AssertJ, JaCoCo XML at `<module>/build/reports/jacoco/test/jacocoTestReport.xml` (Maven: `target/site/jacoco/jacoco.xml`), integration tests in an `integrationTest` task (Maven: failsafe).
-- A corporate artifact mirror; no direct Central or Plugin Portal access (hence `--offline` / `-o` defaults and no `-U`). Set `BUILD_OFFLINE` to an empty value for a run that needs downloads: `bash -c "BUILD_OFFLINE= scripts/compile-errors.sh"`.
+- A corporate artifact mirror; no direct Central or Plugin Portal access (hence `--offline` / `-o` defaults and no `-U`). Set `BUILD_OFFLINE` to an empty value for a run that needs downloads, for example `bash -c "BUILD_OFFLINE= scripts/dep-tree.sh"`; a script that fails because a version is missing from the offline cache prints its own online call.
 - Gradle Groovy or Kotlin DSL both work for the scripts; OpenRewrite recipes edit both. Note the vendor "Copilot modernization" plugin does not support the Kotlin DSL, these agents do.
 - Scanner output can be exported as CSV with group, artifact, version, CVE, severity, fix version columns (names are matched case-insensitively, spaces ignored).
 

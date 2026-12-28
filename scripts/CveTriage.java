@@ -20,6 +20,13 @@ import java.util.stream.*;
  * Output per finding: how it is reached (DIRECT / TRANSITIVE via X / NOT FOUND), resolved version, suggested strategy.
  * "ALREADY RESOLVED" means Gradle/Maven already picks a version >= fix (e.g. via a BOM or constraint): confirm, then
  * tell the scanner it is stale or that it scanned the wrong configuration.
+ * "UNRESOLVED" means the build asks for a version it cannot get (Gradle marks it FAILED in the tree, usually because it is
+ * not in the offline cache, or because the BOM that would give the version cannot be read): that row is never reported
+ * as fixed.
+ * "UNKNOWN" replaces "NOT FOUND" when the tree is not whole: scripts/dep-tree.sh marked it as incomplete (the build
+ * stopped), or it holds entries the build cannot get, below which nothing is listed. An artifact that is missing from
+ * such a tree is not proven absent. For the same reason "ALREADY RESOLVED" is said only of a whole tree: a project can
+ * hide another version, and an entry that is a BOM can set one. The strategy then starts with "INCOMPLETE TREE".
  */
 public class CveTriage {
     public static void main(String[] args) throws Exception {
@@ -35,7 +42,12 @@ public class CveTriage {
         }
         Map<String, List<Hit>> paths = parseTree(Paths.get(args[1]));
 
-        System.out.println("CVE TRIAGE (" + findings.size() + " findings" + scope + ")");
+        // Not whole: the build stopped, or entries failed. What a failed entry would bring in is missing below it.
+        boolean cut = incomplete || !failedEntries.isEmpty();
+        String cutWhy = incomplete ? "the build stopped"
+                : failedEntries.size() + (failedEntries.size() == 1 ? " entry" : " entries") + (failedIn.isEmpty() ? "" : " in " + String.join(" ", failedIn))
+                  + " cannot be resolved, and what would come in below " + (failedEntries.size() == 1 ? "it" : "them") + " is missing";
+        System.out.println("CVE TRIAGE (" + findings.size() + " findings" + scope + (cut ? "; INCOMPLETE TREE (" + cutWhy + "): rows marked UNKNOWN or INCOMPLETE TREE cannot be judged" : "") + ")");
         System.out.println("cve | severity | artifact | current -> fix | reach | resolved | via | strategy");
         Set<String> seen = new LinkedHashSet<>();
         for (Map<String, String> f : findings) {
@@ -45,12 +57,16 @@ public class CveTriage {
             List<Hit> hits = paths.getOrDefault(ga, List.of());
             String reach, via, strategy, resolved;
             String fix = f.getOrDefault("fixversion", "?");
-            if (hits.isEmpty()) {
+            if (hits.isEmpty() && cut) {
+                reach = "UNKNOWN"; via = "-"; resolved = "-";
+                strategy = "INCOMPLETE TREE: not in the part of the tree that was written, which proves nothing (" + cutWhy + ") - " + NEXT;
+            } else if (hits.isEmpty()) {
                 reach = "NOT FOUND"; via = "-"; resolved = "-"; strategy = "verify scanner scope (test/provided/plugin/buildscript?) or stale report";
             } else {
                 boolean direct = hits.stream().anyMatch(h -> h.direct);
                 reach = direct ? "DIRECT" : "TRANSITIVE";
-                resolved = hits.stream().map(h -> h.resolved).filter(Objects::nonNull).distinct().collect(Collectors.joining("/"));
+                // a version the build could not get is not a resolved version: it stays out of this column
+                resolved = hits.stream().filter(h -> !h.failed).map(h -> h.resolved).filter(Objects::nonNull).distinct().collect(Collectors.joining("/"));
                 if (resolved.isEmpty()) resolved = "?";
                 // compact: "<module> via <first hop>" (the direct dependency that drags the artifact in), deduplicated
                 via = hits.stream().map(h -> {
@@ -60,17 +76,25 @@ public class CveTriage {
                     return h.via.substring(0, colon) + " via " + chain[0];
                 }).distinct().limit(3).collect(Collectors.joining(" ; "));
                 boolean viaSpring = hits.stream().anyMatch(h -> h.via.contains("spring-boot") || h.via.contains("org.springframework"));
-                List<String> rv = hits.stream().map(h -> h.resolved).filter(Objects::nonNull).distinct().collect(Collectors.toList());
+                List<String> rv = hits.stream().filter(h -> !h.failed).map(h -> h.resolved).filter(Objects::nonNull).distinct().collect(Collectors.toList());
                 boolean noFix = fix == null || fix.isBlank() || fix.equals("?");
+                String failed = hits.stream().filter(h -> h.failed).map(h -> h.resolved).filter(Objects::nonNull).distinct().collect(Collectors.joining("/"));
                 boolean allFixed = !noFix && !rv.isEmpty() && rv.stream().allMatch(v -> compareVersions(v, fix) >= 0);
                 boolean someFixed = !noFix && rv.stream().anyMatch(v -> compareVersions(v, fix) >= 0);
-                if (noFix) {
+                // The flag decides, not the version text: "g:a FAILED" has no version.
+                if (hits.stream().anyMatch(h -> h.failed)) {
+                    strategy = "UNRESOLVED: the build asks for " + (failed.isEmpty()
+                            ? "it and has no version it can resolve (nothing manages it, or its BOM or platform cannot be read)"
+                            : failed + " and cannot get it (not in the offline cache, or not in the repository)") + " - " + NEXT;
+                } else if (noFix) {
                     strategy = "NO FIXED VERSION published: documented exception with expiry, or replace the library";
+                } else if (allFixed && cut) {
+                    strategy = "INCOMPLETE TREE: resolved " + resolved + " where it is listed, which is no proof while a part of the tree is missing (" + cutWhy + ") - " + NEXT;
                 } else if (allFixed) {
                     strategy = "ALREADY RESOLVED to " + resolved + " everywhere - confirm with dep-path, close as stale/misconfigured scan";
                 } else if (someFixed) {
-                    String still = hits.stream().filter(h -> h.resolved != null && compareVersions(h.resolved, fix) < 0)
-                            .map(h -> h.via.split(":")[0].isEmpty() ? h.via.split(":")[1] : h.via.split(": ")[0]).distinct().collect(Collectors.joining(","));
+                    String still = hits.stream().filter(h -> !h.failed && h.resolved != null && compareVersions(h.resolved, fix) < 0)
+                            .map(h -> moduleOf(h.via)).distinct().collect(Collectors.joining(","));
                     strategy = "PARTIALLY resolved; still vulnerable in " + still + " -> " + (direct ? "bump direct version there" : "add constraint / BOM bump there");
                 } else if (direct) {
                     strategy = "bump direct version (version catalog / parent properties)";
@@ -107,22 +131,33 @@ public class CveTriage {
     }
 
     static boolean gradle = false;
+    static boolean incomplete = false;    // scripts/dep-tree.sh ends the file with "# INCOMPLETE" when the build stopped
+    static final Set<String> failedEntries = new LinkedHashSet<>();   // what the build cannot get ("g:a:v"), each once
+    static final Set<String> failedIn = new LinkedHashSet<>();        // the projects that hold them (Gradle)
+    static final String NEXT = "scripts/dep-tree.sh prints the cause or the one online run; after that, the tree and the triage again";
+
+    /** "via" is "<module>" for a direct dependency and "<module>: a -> b" for a transitive one. */
+    static String moduleOf(String via) { int c = via.indexOf(": "); return c < 0 ? via : via.substring(0, c); }
 
     static final class Hit {
-        final boolean direct; final String via; final String resolved;
-        Hit(boolean direct, String via, String resolved) { this.direct = direct; this.via = via; this.resolved = resolved; }
+        final boolean direct; final String via; final String resolved; final boolean failed;
+        Hit(boolean direct, String via, String resolved) { this(direct, via, resolved, false); }
+        Hit(boolean direct, String via, String resolved, boolean failed) { this.direct = direct; this.via = via; this.resolved = resolved; this.failed = failed; }
     }
 
     /** groupId:artifactId -> hits. Understands Maven dependency:tree text and Gradle `dependencies` output. */
     static Map<String, List<Hit>> parseTree(Path p) throws IOException {
         Map<String, List<Hit>> out = new HashMap<>();
-        // Maven: "[INFO] +- g:a:jar:v:scope" (prefix groups of 3 chars). Gradle: "+--- g:a:v -> v2 (*)" (prefix groups of 5).
-        Pattern maven = Pattern.compile("^([|+\\\\` -]*)([^:\\s]+):([^:\\s]+):[^:\\s]+:([^:\\s]+)(?::([^:\\s]+))?");
+        // Maven: "[INFO] +- g:a:jar:v:scope", with a classifier "g:a:jar:classifier:v:scope" (prefix groups of 3 chars).
+        // Gradle: "+--- g:a:v -> v2 (*)" (prefix groups of 5).
+        Pattern maven = Pattern.compile("^([|+\\\\` -]*)([^:\\s]+):([^:\\s]+):[^:\\s]+((?::[^:\\s]+)+)");
         Pattern gradleLine = Pattern.compile("^([| ]*)[+\\\\]--- (.+)$");
         Pattern gradleHeader = Pattern.compile("^(?:Root p|P)roject '?(:?[^']*)'?");
         String module = "?";
         Deque<String> stack = new ArrayDeque<>();
         for (String raw : Files.readAllLines(p)) {
+            if (raw.startsWith("# INCOMPLETE")) { incomplete = true; continue; }
+            if (raw.startsWith("# UNRESOLVED: ")) { failedEntries.add(raw.substring(14).trim()); continue; }   // Maven, from scripts/dep-tree.sh
             String line = raw.replaceFirst("^\\[INFO\\] ", "");
             Matcher gh = gradleHeader.matcher(line);
             if (gh.find() && !line.contains("---")) { module = gh.group(1).isEmpty() ? "root" : gh.group(1); stack.clear(); gradle = true; continue; }
@@ -131,33 +166,41 @@ public class CveTriage {
                 gradle = true;
                 int depth = g.group(1).length() / 5 + 1;
                 String body = g.group(2).replaceAll("\\s*\\([*cn]\\)\\s*$", "").trim();
+                boolean failed = body.endsWith(" FAILED");                 // Gradle could not resolve this version
+                if (failed) body = body.substring(0, body.length() - 7).trim();
+                // "g:a:1.0 -> 1.1": another version; "g:a:1.0 -> g2:b:2.0" or "-> project :x": g2:b or the project replaces it,
+                // and then that is what the classpath holds.
+                String[] arrow = body.split("\\s+->\\s+");
+                boolean replaced = arrow.length > 1 && (arrow[1].contains(":") || arrow[1].startsWith("project "));
+                String what = replaced ? arrow[1].trim() : arrow[0];
                 String ga, resolved;
-                if (body.startsWith("project ")) { ga = "project" + body.substring(8).trim(); resolved = null; }
+                if (what.startsWith("project ")) { ga = "project" + what.substring(8).trim(); resolved = null; }
                 else {
-                    String[] arrow = body.split("\\s*->\\s*");
-                    String[] parts = arrow[0].split(":");
+                    String[] parts = what.split(":");
                     if (parts.length < 2) continue;
                     ga = parts[0] + ":" + parts[1];
-                    String declared = parts.length > 2 ? parts[2] : null;
-                    resolved = arrow.length > 1 ? arrow[1].trim() : declared;
+                    resolved = arrow.length > 1 && !replaced ? arrow[1].trim() : parts.length > 2 ? parts[2] : null;
                 }
+                if (failed) { failedEntries.add(resolved == null ? ga : ga + ":" + resolved); failedIn.add(module); }
                 while (stack.size() >= depth) stack.pollLast();
                 stack.addLast(ga + (resolved != null ? ":" + resolved : ""));
                 boolean direct = depth == 1;
                 String via = direct ? module : module + ": " + String.join(" -> ", stack);
-                out.computeIfAbsent(ga, k -> new ArrayList<>()).add(new Hit(direct, via, resolved));
+                out.computeIfAbsent(ga, k -> new ArrayList<>()).add(new Hit(direct, via, resolved, failed));
                 continue;
             }
             Matcher m = maven.matcher(line);
             if (!m.find()) continue;
             String ga = m.group(2) + ":" + m.group(3);
             if (m.group(1).isBlank()) { module = ga; stack.clear(); continue; }   // reactor module header line
-            int depth = m.group(1).replace(" ", "").length() / 2;
+            int depth = m.group(1).length() / 3;
+            String[] rest = m.group(4).substring(1).split(":");                 // [classifier,] version, scope
+            String version = rest.length > 1 ? rest[rest.length - 2] : rest[0];
             while (stack.size() >= depth) stack.pollLast();
-            stack.addLast(ga + ":" + m.group(4));
+            stack.addLast(ga + ":" + version);
             boolean direct = depth <= 1;
             String via = direct ? module : module + ": " + String.join(" -> ", stack);
-            out.computeIfAbsent(ga, k -> new ArrayList<>()).add(new Hit(direct, via, m.group(4)));
+            out.computeIfAbsent(ga, k -> new ArrayList<>()).add(new Hit(direct, via, version));
         }
         return out;
     }

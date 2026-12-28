@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="684" viewBox="0 0 1240 684" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#dc2626"/></marker>
+  </defs>
+  <rect width="1240" height="684" fill="#ffffff"/>
+  <text x="620" y="40" text-anchor="middle" font-size="19" fill="#0f172a" font-weight="700">How tests are written: by case for unit tests, by flow for integration tests</text>
+  <rect x="16" y="70" width="1208" height="224" rx="12" ry="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="31" y="96" font-size="15" fill="#1e293b" font-weight="700">Unit tests</text>
+  <text x="111.896" y="96" font-size="13" fill="#475569">/unit-tests &lt;module&gt; | &lt;Class, package or all&gt;</text>
+  <rect x="31" y="112" width="218" height="132" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="140" y="138" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">1 TestMatrix.java</text>
+  <text x="140" y="162" text-anchor="middle" font-size="13" fill="#475569">public methods x the case keys</text>
+  <text x="140" y="180" text-anchor="middle" font-size="13" fill="#475569">that apply to their parameters</text>
+  <text x="140" y="198" text-anchor="middle" font-size="13" fill="#475569">and behaviour; what the tests</text>
+  <text x="140" y="216" text-anchor="middle" font-size="13" fill="#475569">that exist already mention</text>
+  <rect x="271" y="112" width="218" height="132" rx="8" ry="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="380" y="138" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">2 G1 and G2: you decide</text>
+  <text x="380" y="162" text-anchor="middle" font-size="13" fill="#475569">the order of the classes,</text>
+  <text x="380" y="180" text-anchor="middle" font-size="13" fill="#475569">what to leave out, what to do</text>
+  <text x="380" y="198" text-anchor="middle" font-size="13" fill="#475569">with a production bug;</text>
+  <text x="380" y="216" text-anchor="middle" font-size="13" fill="#475569">then the plan, and your go</text>
+  <rect x="511" y="112" width="218" height="132" rx="8" ry="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="620" y="138" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">3 Tests for one class</text>
+  <text x="620" y="162" text-anchor="middle" font-size="13" fill="#475569">one test per case key, in the</text>
+  <text x="620" y="180" text-anchor="middle" font-size="13" fill="#475569">style of an existing test;</text>
+  <text x="620" y="198" text-anchor="middle" font-size="13" fill="#475569">a key that does not apply is a</text>
+  <text x="620" y="216" text-anchor="middle" font-size="13" fill="#475569">comment line with its reason</text>
+  <rect x="751" y="112" width="218" height="132" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="860" y="138" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">4 One check</text>
+  <text x="860" y="162" text-anchor="middle" font-size="13" fill="#475569">checkpoint.sh --tests &lt;Test&gt;</text>
+  <text x="860" y="180" text-anchor="middle" font-size="13" fill="#475569">--matrix &lt;Class&gt;: only this</text>
+  <text x="860" y="198" text-anchor="middle" font-size="13" fill="#475569">test class runs; the matrix</text>
+  <text x="860" y="216" text-anchor="middle" font-size="13" fill="#475569">line is the "after"</text>
+  <rect x="991" y="112" width="218" height="132" rx="8" ry="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="1100" y="138" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">5 COMMIT POINT</text>
+  <text x="1100" y="162" text-anchor="middle" font-size="13" fill="#475569">the cases before and after</text>
+  <text x="1100" y="180" text-anchor="middle" font-size="13" fill="#475569">are in the message;</text>
+  <text x="1100" y="198" text-anchor="middle" font-size="13" fill="#475569">you review and commit</text>
+  <path d="M249 178 L271 178" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M489 178 L511 178" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M729 178 L751 178" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M969 178 L991 178" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M1100 244 L1100 270 L620 270 L620 246" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <text x="860" y="264" text-anchor="middle" font-size="13" fill="#475569">next class</text>
+  <rect x="16" y="300" width="1208" height="224" rx="12" ry="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="31" y="326" font-size="15" fill="#1e293b" font-weight="700">Integration tests</text>
+  <text x="159.196" y="326" font-size="13" fill="#475569">/integration-tests &lt;module&gt; | &lt;endpoint, flow or all&gt; | &lt;systems&gt;</text>
+  <rect x="31" y="342" width="218" height="132" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="140" y="368" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">1 it-env.sh</text>
+  <text x="140" y="392" text-anchor="middle" font-size="13" fill="#475569">test profiles, connection</text>
+  <text x="140" y="410" text-anchor="middle" font-size="13" fill="#475569">values set or missing, hosts</text>
+  <text x="140" y="428" text-anchor="middle" font-size="13" fill="#475569">that answer, substitutes on</text>
+  <text x="140" y="446" text-anchor="middle" font-size="13" fill="#475569">the test classpath</text>
+  <rect x="271" y="342" width="218" height="132" rx="8" ry="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="380" y="368" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">2 G1 and G2: you decide</text>
+  <text x="380" y="392" text-anchor="middle" font-size="13" fill="#475569">one question per external</text>
+  <text x="380" y="410" text-anchor="middle" font-size="13" fill="#475569">system: your test database,</text>
+  <text x="380" y="428" text-anchor="middle" font-size="13" fill="#475569">a local emulator or a fake;</text>
+  <text x="380" y="446" text-anchor="middle" font-size="13" fill="#475569">then the plan, and your go</text>
+  <rect x="511" y="342" width="218" height="132" rx="8" ry="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="620" y="368" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">3 Base class, once</text>
+  <text x="620" y="392" text-anchor="middle" font-size="13" fill="#475569">AbstractIntegrationTest from</text>
+  <text x="620" y="410" text-anchor="middle" font-size="13" fill="#475569">the templates, with only the</text>
+  <text x="620" y="428" text-anchor="middle" font-size="13" fill="#475569">helpers your answers need;</text>
+  <text x="620" y="446" text-anchor="middle" font-size="13" fill="#475569">a commit point of its own</text>
+  <rect x="751" y="342" width="218" height="132" rx="8" ry="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="860" y="368" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">4 One test class per flow</text>
+  <text x="860" y="392" text-anchor="middle" font-size="13" fill="#475569">one test per checklist key:</text>
+  <text x="860" y="410" text-anchor="middle" font-size="13" fill="#475569">happy, validation, downstream,</text>
+  <text x="860" y="428" text-anchor="middle" font-size="13" fill="#475569">auth, replay, cleanup</text>
+  <rect x="991" y="342" width="218" height="132" rx="8" ry="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="1100" y="368" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">5 Check, COMMIT POINT</text>
+  <text x="1100" y="392" text-anchor="middle" font-size="13" fill="#475569">the flow alone until it passes,</text>
+  <text x="1100" y="410" text-anchor="middle" font-size="13" fill="#475569">then every integration test</text>
+  <text x="1100" y="428" text-anchor="middle" font-size="13" fill="#475569">of the module; one commit</text>
+  <text x="1100" y="446" text-anchor="middle" font-size="13" fill="#475569">point per flow</text>
+  <path d="M249 408 L271 408" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M489 408 L511 408" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M729 408 L751 408" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M969 408 L991 408" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M1100 474 L1100 500 L860 500 L860 476" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <text x="980" y="494" text-anchor="middle" font-size="13" fill="#475569">next flow</text>
+  <rect x="30" y="548" width="580" height="118" rx="8" ry="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="320" y="574" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">What "complete" means</text>
+  <text x="320" y="598" text-anchor="middle" font-size="13" fill="#475569">unit tests: every public method against every case key that applies,</text>
+  <text x="320" y="617" text-anchor="middle" font-size="13" fill="#475569">each one tested or listed as not applicable, with the reason</text>
+  <text x="320" y="636" text-anchor="middle" font-size="13" fill="#475569">integration tests: the six keys of the flow checklist, for every flow</text>
+  <text x="320" y="655" text-anchor="middle" font-size="13" fill="#475569">coverage is reported; it is not the target</text>
+  <rect x="630" y="548" width="580" height="118" rx="8" ry="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="920" y="574" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">What the agent never does</text>
+  <text x="920" y="598" text-anchor="middle" font-size="13" fill="#475569">change production code to make a test pass</text>
+  <text x="920" y="617" text-anchor="middle" font-size="13" fill="#475569">delete, weaken or disable a test; one exception: a test that shows</text>
+  <text x="920" y="636" text-anchor="middle" font-size="13" fill="#475569">a production bug stays, disabled with the bug named, and is reported</text>
+  <text x="920" y="655" text-anchor="middle" font-size="13" fill="#475569">start a container, or write a URL or a password into a file</text>
+</svg>

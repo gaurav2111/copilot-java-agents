@@ -17,8 +17,13 @@
 #             tests that ran in this call (the JaCoCo report is written in the same build-tool invocation). Informative.
 #   lint      scripts/log-lint.sh <the Java files that git reports as changed or new>; outside git: the module tree
 #   dep       scripts/dep-path.sh <group:artifact> [module]: the resolved version per module. With :<version> the check
-#             fails when a module resolves any other version; without it the line is informative.
-#   audit     java scripts/LogAudit.java <module|.> --summary     (the three count lines; informative)
+#             fails when a module resolves any other version, and when no module that was checked has the artifact;
+#             without it the line is informative. Either way it fails when the answer is not known: a dependency report
+#             did not finish, or the classpath of a project holds an entry the build cannot get. What such an entry
+#             would bring in is in no report, and when it is a BOM it can set another version than the one listed now.
+#             A test-scope artifact: GRADLE_CONFIGURATION=testRuntimeClasspath in front of the call.
+#   audit     java scripts/LogAudit.java <module|.> --summary     (the three count lines; fails only when the audit
+#             prints no count line)
 #   matrix    java scripts/TestMatrix.java <module> <Class>       (the summary line and the rows with missing cases)
 #   changed, diff   the changed files (12 at most, the rest counted; the task's own files under .agent-work/ only
 #             counted) and the last line of git diff --stat; "n/a" outside git
@@ -28,6 +33,7 @@ set -u
 # The script may be started from any directory, also with a Windows path (backslashes) from PowerShell.
 self="${0//\\//}"; d="${self%/*}"; [ "$d" = "$self" ] && d=.
 cd "$d/.." || { echo "CHECKPOINT: FAIL (cannot reach the repository root)"; exit 1; }
+source scripts/lib.sh      # functions only (online_cmd); the build tool is detected by the scripts this one calls
 
 usage() {
   echo "usage: scripts/checkpoint.sh <module|.> [--tests <pattern>] [--no-tests] [--coverage <Class>] [--lint] [--dep <group:artifact>[:<version>]]... [--audit] [--matrix <Class>]" >&2
@@ -35,6 +41,10 @@ usage() {
   echo "CHECKPOINT: FAIL (usage)"; exit 1
 }
 
+# The call as it was typed: when a version is missing from the offline cache, each check names this one command for
+# the online run instead of a command of its own.
+ARGS_LINE=""; for a in "$@"; do case "$a" in *[!A-Za-z0-9_./:=,@%+-]*|"") ARGS_LINE="$ARGS_LINE '$a'";; *) ARGS_LINE="$ARGS_LINE $a";; esac; done
+export ONLINE_HINT="scripts/checkpoint.sh$ARGS_LINE"
 MODULE=""; TESTS=""; NOTESTS=0; LINT=0; AUDIT=0; MATRIX=""; COVER=""; DEPS=(); NDEPS=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -76,7 +86,7 @@ detail() {
       ^*) case "$l" in "${3#^}"*) ;; *) continue;; esac;;
       *)  case "$l" in *"$3"*) ;; *) continue;; esac;;
     esac
-    n=$((n + 1)); [ $n -le "$2" ] && printf '  %s\n' "${l:0:300}"
+    n=$((n + 1)); [ $n -le "$2" ] && printf '  %s\n' "${l:0:500}"
   done <<EOF
 $1
 EOF
@@ -144,7 +154,8 @@ elif [ $WHOLE -eq 0 ]; then
   echo "CHECK tests: ${FIRST:-no output (exit $RC)}"
   if [ "$BAD" -ne 0 ]; then
     fail tests
-    case "$OUT" in *$'\n'*) detail "${OUT#*$'\n'}" 15 "#";; esac
+    # failing tests are the lines with "Class#method"; when no test started, the lines say why
+    case "$OUT" in *$'\n'*) case "$FIRST" in "NO TEST REPORTS FOUND"*) detail "${OUT#*$'\n'}" 10;; *) detail "${OUT#*$'\n'}" 15 "#";; esac;; esac
   fi
 else
   # The whole build: every module that has test sources, one call each, summed into one line.
@@ -254,31 +265,60 @@ while [ $i -lt $NDEPS ]; do
   # group:artifact:version -> the version every module must resolve
   WANT=""; case "$GA" in *:*:*) WANT="${GA##*:}"; GA="${GA%:*}";; esac
   OUT=$(bash scripts/dep-path.sh "$GA" ${MARG:+"$MARG"} 2>&1)
-  RES=$(printf '%s\n' "$OUT" | awk -v want="$WANT" '
+  RES=$(printf '%s\n' "$OUT" | awk -v want="$WANT" -v ga="$GA" '
     function add(m, v,   k) { k = m SUBSEP v; if (k in seen) return; seen[k] = 1; if (!(v in cnt)) order[++nv] = v; cnt[v]++; mods[v] = mods[v] (mods[v] == "" ? "" : " ") m }
     { sub(/\r$/, "") }
-    /^MODULE / { mod = $2; got = 0; next }
+    /^MODULE / { mod = ($2 == ":") ? "the root project" : $2; got = 0; next }
+    # a version the build asks for and cannot get: never the resolved version, whatever else the module shows
+    /^  UNRESOLVED / {
+      n = split($2, p, ":"); v = p[3]
+      u = v " in " mod
+      if (u in useen) next
+      useen[u] = 1
+      if (v == "") nover = nover (nover == "" ? "" : " ") mod      # "g:a FAILED": no version at all
+      else unres = unres (unres == "" ? "" : ", ") u
+      next }
     /^  RESOLVED / && !got { n = split($2, p, ":"); add(mod, p[3]); got = 1; next }
-    /^  (DIRECT|TRANSITIVE) / && !got { n = split($NF, p, ":"); add(mod, (n >= 5) ? p[n - 1] : p[n]); got = 1; next }
-    /^NO REPORT:/ { norep = 1 }
+    # Maven lists the path to the artifact: only the line of the artifact itself carries its version
+    /^  (DIRECT|TRANSITIVE) / && !got { if (index($NF, ga ":") != 1) next; n = split($NF, p, ":"); add(mod, (n >= 5) ? p[n - 1] : p[n]); got = 1; next }
+    /^NO REPORT/ { norep = $0; sub(/^NO REPORT:? ?/, "", norep); sub(/ What the build said:$/, "", norep) }
+    /^CANNOT TELL for / { c = $0; sub(/^CANNOT TELL for /, "", c); ncant++; if (cant == "") cant = c }
     /^NOT FOUND:/ { notfound = $0; sub(/^NOT FOUND: /, "", notfound) }
     /^--- / { marker = 1 }
     END {
-      if (norep) { print "FAIL the dependency report did not run; scripts/compile-errors.sh shows why"; exit }
+      if (norep != "") { print "FAIL no report: " norep; exit }
+      if (unres != "" || nover != "") {
+        m = ""
+        if (unres != "") m = "the build cannot resolve " unres " (not in the offline cache, or not in the repository)"
+        if (nover != "") m = m (m == "" ? "" : "; ") "the build has no version it can resolve in " nover " (nothing manages the artifact, or its BOM or platform cannot be read)"
+        print "FAIL " m; exit
+      }
+      s = ""; wrong = 0
+      for (i = 1; i <= nv; i++) { v = order[i]; s = s (i > 1 ? "; " : "") v " in " (cnt[v] <= 4 ? mods[v] : cnt[v] " modules"); if (want != "" && v != want) wrong = 1 }
+      # part of a classpath is missing: neither "absent" nor the version that is listed there is certain
+      if (cant != "") cant = "cannot tell in " cant (ncant > 1 ? "; and in " (ncant - 1) " more project(s)" : "")
+      if (wrong) { print "FAIL expected " want " everywhere, resolved " s (cant != "" ? "; and " cant : ""); exit }
+      if (cant != "") { print "FAIL " cant; exit }
       if (!nv) {
-        if (notfound != "") print "OK not found: " notfound
+        # a demanded version that no project resolves is not a pass: the artifact is not on the classpath that was checked
+        if (want != "" && (notfound != "" || marker)) print "FAIL expected " want ", but " (notfound != "" ? notfound : "it is not on the classpath that was checked")
+        else if (notfound != "") print "OK not found: " notfound
         else if (marker) print "OK not on the classpath that was checked"
         else print "FAIL no output from scripts/dep-path.sh"
         exit
       }
-      s = ""
-      for (i = 1; i <= nv; i++) { v = order[i]; s = s (i > 1 ? "; " : "") v " in " (cnt[v] <= 4 ? mods[v] : cnt[v] " modules") }
-      if (want != "" && (nv > 1 || order[1] != want)) print "FAIL expected " want " everywhere, resolved " s
-      else print "OK resolved " s
+      print "OK resolved " s
     }')
   case "$RES" in
     "OK "*) echo "CHECK dep $GA: ${RES#OK }";;
-    *)      fail "dep $GA"; echo "CHECK dep $GA: ${RES#FAIL }";;
+    *)      fail "dep $GA"; echo "CHECK dep $GA: ${RES#FAIL }"
+            # the lines the build tool wrote, which scripts/dep-path.sh prints right under its NO REPORT line
+            case "$RES" in "FAIL no report:"*) detail "$(printf '%s\n' "$OUT" | awk 'on && !/^  / { exit } on { print } /^NO REPORT/ { on = 1 }')" 6;; esac
+            case "$RES" in "FAIL no output"*) detail "$OUT" 3;; esac
+            case "$RES" in *"cannot resolve"*|*"has no version it can resolve"*|*"cannot tell in "*)
+              # BUILD_OFFLINE set and empty: this run was online already (scripts/lib.sh)
+              if [ -z "${BUILD_OFFLINE-unset}" ]; then echo "  this run was online: the repository does not offer that version. scripts/dep-path.sh $GA shows what the build tool says"
+              else echo "  one online run fetches a version that is only missing from the offline cache, and the user starts it: $(online_cmd "$ONLINE_HINT")"; fi;; esac;;
   esac
 done
 

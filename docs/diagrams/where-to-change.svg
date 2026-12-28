@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="760" viewBox="0 0 1240 760" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#dc2626"/></marker>
+  </defs>
+  <rect width="1240" height="760" fill="#ffffff"/>
+  <text x="620" y="40" text-anchor="middle" font-size="19" fill="#0f172a" font-weight="700">Changing the pack: where a change goes, and how to check it</text>
+  <text x="42" y="76" font-size="15" fill="#1e293b" font-weight="700">What you want to change</text>
+  <text x="398" y="76" font-size="15" fill="#1e293b" font-weight="700">Where it goes</text>
+  <text x="854" y="76" font-size="15" fill="#1e293b" font-weight="700">How to check it</text>
+  <rect x="30" y="88" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="42" y="119" font-size="13.5" fill="#1e293b" font-weight="700">A fact or a command that every task needs</text>
+  <rect x="386" y="88" width="440" height="52" rx="6" ry="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="398" y="110" font-size="13" fill="#1e293b">.github/copilot-instructions.md</text>
+  <text x="398" y="129" font-size="12.5" fill="#475569">always on: keep it under 60 lines</text>
+  <rect x="842" y="88" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="854" y="110" font-size="13" fill="#1e293b">ask the chat which commands it was given</text>
+  <text x="854" y="129" font-size="12.5" fill="#475569">TESTING.md, row 3</text>
+  <path d="M370 114 L386 114" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M826 114 L842 114" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="30" y="148" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="42" y="179" font-size="13.5" fill="#1e293b" font-weight="700">A boundary or a habit of your team</text>
+  <rect x="386" y="148" width="440" height="52" rx="6" ry="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="398" y="170" font-size="13" fill="#1e293b">.github/AGENT-RULES.md</text>
+  <text x="398" y="189" font-size="12.5" fill="#475569">list lines: path, command, never, always, cve-delta, gates</text>
+  <rect x="842" y="148" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="854" y="170" font-size="13" fill="#1e293b">bash scripts/setup-check.sh</text>
+  <text x="854" y="189" font-size="12.5" fill="#475569">scripts/preflight.sh prints the active lines</text>
+  <path d="M370 174 L386 174" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M826 174 L842 174" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="30" y="208" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="42" y="239" font-size="13.5" fill="#1e293b" font-weight="700">A rule for all seven agents</text>
+  <rect x="386" y="208" width="440" height="52" rx="6" ry="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="398" y="230" font-size="13" fill="#1e293b">.github/AGENT-PROTOCOL.md</text>
+  <text x="398" y="249" font-size="12.5" fill="#475569">read once per run by every agent</text>
+  <rect x="842" y="208" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="854" y="230" font-size="13" fill="#1e293b">one prompt per agent</text>
+  <text x="854" y="249" font-size="12.5" fill="#475569">TESTING.md, stage 3</text>
+  <path d="M370 234 L386 234" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M826 234 L842 234" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="30" y="268" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="42" y="299" font-size="13.5" fill="#1e293b" font-weight="700">How one kind of task is done</text>
+  <rect x="386" y="268" width="440" height="52" rx="6" ry="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="398" y="290" font-size="13" fill="#1e293b">steps: .github/prompts/&lt;name&gt;.prompt.md</text>
+  <text x="398" y="309" font-size="12.5" fill="#475569">shared rules: .github/agents/&lt;name&gt;.agent.md</text>
+  <rect x="842" y="268" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="854" y="290" font-size="13" fill="#1e293b">run the prompt on examples/sample-app</text>
+  <text x="854" y="309" font-size="12.5" fill="#475569">and watch the five checks</text>
+  <path d="M370 294 L386 294" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M826 294 L842 294" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="30" y="328" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="42" y="359" font-size="13.5" fill="#1e293b" font-weight="700">A new command</text>
+  <rect x="386" y="328" width="440" height="52" rx="6" ry="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="398" y="350" font-size="13" fill="#1e293b">.github/prompts/&lt;name&gt;.prompt.md</text>
+  <text x="398" y="369" font-size="12.5" fill="#475569">and its entry in PROMPTS.md and in TESTING.md, row 2</text>
+  <rect x="842" y="328" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="854" y="350" font-size="13" fill="#1e293b">type / in the chat</text>
+  <text x="854" y="369" font-size="12.5" fill="#475569">scripts/plugin-probe.sh names</text>
+  <path d="M370 354 L386 354" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M826 354 L842 354" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="30" y="388" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="42" y="419" font-size="13.5" fill="#1e293b" font-weight="700">A rule for one kind of file</text>
+  <rect x="386" y="388" width="440" height="52" rx="6" ry="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="398" y="410" font-size="13" fill="#1e293b">.github/instructions/&lt;name&gt;.instructions.md</text>
+  <text x="398" y="429" font-size="12.5" fill="#475569">with an applyTo glob</text>
+  <rect x="842" y="388" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="854" y="410" font-size="13" fill="#1e293b">scripts/plugin-probe.sh</text>
+  <text x="854" y="429" font-size="12.5" fill="#475569">reply 4 shows what applyTo does here</text>
+  <path d="M370 414 L386 414" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M826 414 L842 414" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="30" y="448" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="42" y="479" font-size="13.5" fill="#1e293b" font-weight="700">A new fact or a new check</text>
+  <rect x="386" y="448" width="440" height="52" rx="6" ry="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="398" y="470" font-size="13" fill="#1e293b">a script in scripts/</text>
+  <text x="398" y="489" font-size="12.5" fill="#475569">and its line in README.md and in PROMPTS.md</text>
+  <rect x="842" y="448" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="854" y="470" font-size="13" fill="#1e293b">run it on examples/sample-app</text>
+  <text x="854" y="489" font-size="12.5" fill="#475569">bash 3.2 and Git Bash; then setup-check.sh</text>
+  <path d="M370 474 L386 474" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M826 474 L842 474" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="30" y="508" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="42" y="539" font-size="13.5" fill="#1e293b" font-weight="700">A mechanical change that recurs</text>
+  <rect x="386" y="508" width="440" height="52" rx="6" ry="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="398" y="530" font-size="13" fill="#1e293b">a bundle in rewrite.yml</text>
+  <text x="398" y="549" font-size="12.5" fill="#475569">and a row in .github/RECIPES.md</text>
+  <rect x="842" y="508" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="854" y="530" font-size="13" fill="#1e293b">scripts/rewrite.sh &lt;bundle&gt; &lt;artifact&gt;</text>
+  <text x="854" y="549" font-size="12.5" fill="#475569">dry run first, on the sample project</text>
+  <path d="M370 534 L386 534" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M826 534 L842 534" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="30" y="568" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="42" y="599" font-size="13.5" fill="#1e293b" font-weight="700">Something the guard has to deny</text>
+  <rect x="386" y="568" width="440" height="52" rx="6" ry="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="398" y="590" font-size="13" fill="#1e293b">a rule line in .github/hooks/guard.sh</text>
+  <text x="398" y="609" font-size="12.5" fill="#475569">and a denied case in scripts/hooks-selftest.sh</text>
+  <rect x="842" y="568" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="854" y="590" font-size="13" fill="#1e293b">bash scripts/hooks-selftest.sh</text>
+  <text x="854" y="609" font-size="12.5" fill="#475569">must end: HOOK SELFTEST: all PASS</text>
+  <path d="M370 594 L386 594" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M826 594 L842 594" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="30" y="628" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="42" y="659" font-size="13.5" fill="#1e293b" font-weight="700">A test case key or a policy</text>
+  <rect x="386" y="628" width="440" height="52" rx="6" ry="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="398" y="650" font-size="13" fill="#1e293b">.github/TEST-CASES.md and scripts/TestMatrix.java</text>
+  <text x="398" y="669" font-size="12.5" fill="#475569">the policies: LOGGING-POLICY.md, INTEGRATION-TEST-POLICY.md</text>
+  <rect x="842" y="628" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="854" y="650" font-size="13" fill="#1e293b">java scripts/TestMatrix.java &lt;module&gt; &lt;Class&gt;</text>
+  <text x="854" y="669" font-size="12.5" fill="#475569">the key shows in the rows and in the legend</text>
+  <path d="M370 654 L386 654" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <path d="M826 654 L842 654" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="30" y="694" width="1180" height="58" rx="8" ry="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="620" y="718" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">After any change</text>
+  <text x="620" y="738" text-anchor="middle" font-size="13" fill="#475569">copy the changed files into examples/sample-app, run bash scripts/setup-check.sh there, then the rows of TESTING.md that the change touches</text>
+</svg>

@@ -15,7 +15,8 @@ import org.w3c.dom.*;
  *
  *   java scripts/BomFix.java <group:artifact> <fixedVersion> [--module <gradle project>] [--resolved <version>] [--bom g:a:v] [--repo URL] [--max 40] [--insecure]
  *                            [--smallest-hop] [--refresh]
- *   --module runs dependencyInsight for that project to learn the version the build actually resolves (Gradle);
+ *   --module runs dependencyInsight for that project to learn the version the build actually resolves (Gradle); the version
+ *   counts as unknown when that classpath holds an entry the build cannot get, because the entry could change it;
  *   --resolved passes it by hand (Maven, or when you already ran dep-path.sh). With neither, only the BOM is examined.
  *   --via <parentG:parentA:parentV>: the artifact is TRANSITIVE, pulled in by that direct dependency. Instead of BOMs, walk
  *   newer versions of the parent and report the first one that ships the artifact at or above the fix (depth 2 through
@@ -94,13 +95,14 @@ public class BomFix {
         String[] ga = args[0].split(":"); String fix = args[1]; List<String> boms = new ArrayList<>(); int max = 40; String module = null; String resolved = null; String via = null; boolean smallestHop = false;
         if ("1".equals(System.getenv("BOMFIX_TRACE"))) Runtime.getRuntime().addShutdownHook(new Thread(() -> System.err.println("BOMFIX net: " + netRequests + " requests, " + cacheHits + " cache hits, " + localHits + " local-repository hits" + (cacheRoot != null ? "; cache " + cacheRoot : ""))));
         for (int i = 2; i < args.length; i++) switch (args[i]) { case "--refresh": refresh = true; break; case "--smallest-hop": smallestHop = true; break; case "--bom": boms.add(args[++i]); break; case "--repo": repo = args[++i]; System.setProperty("bomfix.repoArg", "1"); break; case "--max": max = Integer.parseInt(args[++i]); break; case "--insecure": insecure(); break; case "--module": module = args[++i]; break; case "--resolved": resolved = args[++i]; break; case "--via": via = args[++i]; break; }
-        String[] insight = module != null && resolved == null ? resolvedFromGradle(module, ga[1]) : new String[]{resolved, ""};
+        String[] insight = module != null && resolved == null ? resolvedFromGradle(module, ga[0], ga[1]) : new String[]{resolved, ""};
         resolved = insight[0]; String reasons = insight[1];
         if (resolved != null) {
             int cmp = compareVersions(resolved, fix);
             System.out.printf("RESOLVED in the build%s: %s %s%s%n", module != null ? " (" + module + ", runtimeClasspath)" : "", ga[1], resolved, reasons.isEmpty() ? "" : "  [" + reasons + "]");
             if (cmp >= 0) System.out.println("  VERDICT: already at or above the fix in the build. The scanner report is stale or from another build or module: rebuild, rescan, and compare with XrayToFindings --diff. No build change needed.");
         } else if (module == null) System.out.println("RESOLVED in the build: unknown (pass --module <project> or --resolved <version>; without it the verdict below is about the BOM only)");
+        else System.out.println("RESOLVED in the build (" + module + ", runtimeClasspath): unknown, " + reasons + ". The verdict below is about the BOM only.");
         repo = repo.replaceAll("/+$", "");
         if (via != null) { parentMode(via, ga, fix, resolved, max, smallestHop); finish(); return; }
         if (boms.isEmpty()) boms = detectBoms();
@@ -188,20 +190,32 @@ public class BomFix {
         if (repoDown != null) System.exit(3);
     }
 
-    /** runs dependencyInsight for the project and returns {resolvedVersion or null, selection reasons} */
-    static String[] resolvedFromGradle(String module, String artifact) {
+    /** runs dependencyInsight for the project and returns {resolvedVersion or null, selection reasons or why it is unknown} */
+    static String[] resolvedFromGradle(String module, String group, String artifact) {
         String path = module.startsWith(":") ? module : ":" + module.replace('/', ':');
         String wrapper = Files.exists(Paths.get("gradlew")) ? (System.getProperty("os.name").toLowerCase().contains("win") ? "gradlew.bat" : "./gradlew") : "gradle";
-        List<String> cmd = new ArrayList<>(List.of(wrapper, "--offline", "-q", "--console=plain", path + ":dependencyInsight", "--dependency", artifact, "--configuration", "runtimeClasspath"));
+        // the pack's init script also names the entries of the classpath that the build cannot get ("AGENT-UNRESOLVED <n> <first three>")
+        String init = "scripts/deps-init.gradle";
+        List<String> cmd = new ArrayList<>(List.of(wrapper, "--offline", "-q", "--console=plain"));
+        if (Files.exists(Paths.get(init))) cmd.addAll(List.of("-I", init, path + ":agentDepInsight", "-Pagent.dep=" + group + ":" + artifact));
+        else cmd.addAll(List.of(path + ":dependencyInsight", "--dependency", group + ":" + artifact, "--configuration", "runtimeClasspath"));
         try {
             Process pr = new ProcessBuilder(cmd).redirectErrorStream(true).start();
             String out = new String(pr.getInputStream().readAllBytes(), StandardCharsets.UTF_8); pr.waitFor();
-            Matcher m = Pattern.compile("(?m)^([\\w.-]+):" + Pattern.quote(artifact) + ":([\\w.+-]+)(?:\\s*\\(([^)]*)\\))?").matcher(out);
+            Matcher u = Pattern.compile("(?m)^AGENT-UNRESOLVED (\\d+) (.+?)\\s*$").matcher(out);
+            String lost = !u.find() ? null : u.group(1) + (u.group(1).equals("1") ? " entry (" : " entries (first: ") + u.group(2) + ") of that classpath cannot be resolved (not in the offline cache, or not in the repository)";
+            // the first block of the artifact is headed "g:a:version (reason)"; the version is missing when nothing gives one
+            Matcher m = Pattern.compile("(?m)^" + Pattern.quote(group + ":" + artifact) + "(?::([\\w.+-]*))?(?:[ \\t]*\\(([^)\\r\\n]*)\\))?([ \\t]+FAILED)?[ \\t]*\\r?$").matcher(out);
             if (m.find()) {
-                Set<String> reasons = new LinkedHashSet<>(); if (m.group(3) != null) reasons.add(m.group(3));
+                // "g:a:version FAILED": the build asks for that version and cannot get it; it is not a resolved version
+                if (m.group(3) != null) return new String[]{null, m.group(1) == null || m.group(1).isEmpty() ? "the build has no version for it that it can resolve (nothing manages it, or its BOM or platform cannot be read)"
+                        : "the build asks for " + m.group(1) + " and cannot get it (not in the offline cache, or not in the repository)"};
+                if (lost != null) return new String[]{null, m.group(1) + " is listed now, but " + lost + ", and the version may change with that"};
+                Set<String> reasons = new LinkedHashSet<>(); if (m.group(2) != null) reasons.add(m.group(2));
                 Matcher r = Pattern.compile("(?i)(by constraint|selected by rule|forced|conflict resolution|by ancestor|rejected)").matcher(out); while (r.find()) reasons.add(r.group(1).toLowerCase());
-                return new String[]{m.group(2), String.join(", ", reasons)};
+                return new String[]{m.group(1), String.join(", ", reasons)};
             }
+            if (lost != null) return new String[]{null, "not listed on " + path + " runtimeClasspath, but " + lost + ", and what would come in below is in no report"};
             if (out.contains("No dependencies matching")) return new String[]{null, "not on " + path + " runtimeClasspath"};
             return new String[]{null, "could not parse dependencyInsight output (first line: " + out.lines().findFirst().orElse("") + ")"};
         } catch (Exception e) { return new String[]{null, "dependencyInsight failed: " + e.getMessage()}; }

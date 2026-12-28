@@ -31,7 +31,7 @@ for a in "$@"; do if [ "$a" = "--counts" ]; then COUNTS=1; else PATHS[$NP]="$a";
   {
     f = $0; candidates++; n1 = n2 = n3 = n4 = n5 = 0; nr = 0; prevloop = 0
     while ((getline line < f) > 0) {
-      nr++; at = f ":" nr ":" line
+      nr++; sub(/\r$/, "", line); at = f ":" nr ":" line
       call = match(line, CALL) ? RSTART + RLENGTH : 0
       # 1. personal data / secrets in a log call (block)
       if (call && tolower(substr(line, call)) ~ PII) r1[++n1] = "BLOCK pii-in-log " at

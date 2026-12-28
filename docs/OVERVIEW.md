@@ -13,7 +13,7 @@ writing, logging cleanup, migrations, documentation) into a repeatable procedure
 runs tools that produce facts, asks you the questions the repository cannot answer, applies mechanical changes with
 OpenRewrite recipes, fixes by hand only what the recipe left behind, verifies with a command after every step, and
 stops at every commit point so that you commit. A hook denies the things an agent must never do; where the Copilot
-client obeys the denial, the most important rules are enforced by the platform instead of being requested in a prompt
+client obeys the denial, the most important rules are checked by a program instead of being requested in a prompt
 (`scripts/hook-verdict.sh` shows whether yours does).
 
 *Diagram: pack-anatomy.svg*
@@ -103,9 +103,10 @@ Three reasons, in the order they matter.
    fixed, how many tests ran: these are facts the repository holds, and a model asked to recall them will sometimes
    invent them. The scripts print them with their source, and the protocol forbids writing "assume" about anything a
    script could have read.
-2. **A summary is a hundred times smaller than the raw output.** The model reads a nine-line CVE table instead of a
-   three-thousand-line scanner report, one line of test results instead of five hundred. That is where most of the
-   token saving comes from, and a nine-line table also cannot be misread.
+2. **A summary is far smaller than the raw output.** On the sample project the summaries are 2 to 29 times smaller
+   than what they replace: a coverage report 29 times, a passing test run 13 times, a scanner report 3 times. The gap
+   grows with the input, because the flow table has one row per artifact however long the scanner report is. A short
+   table is also harder to misread.
 3. **A recipe makes the same change every time.** Renaming a package, replacing an API, converting string concatenation
    to placeholders: a recipe does it identically in every file and every repository. The model is reserved for the
    residue the recipe could not handle, one compile error at a time, with a compile check after each.
@@ -142,15 +143,16 @@ no downloads. What changed is where each idea lives.
 Measured on the repository itself and on the sample project; the sample numbers are small by nature and scale with the
 real repository.
 
-- **Instruction size per turn.** The always-on file is about 450 words, and the protocol, read once at the start of a
-  run, about 1,500. One agent is 800 to 1,300 words, one prompt 100 to 900, one policy 600 to 1,000, the instruction
-  files that apply to the touched path 200 to 500. That is 3,000 to 5,500 words of guidance in a run, against 7,000 to
-  8,000 for one of the old thousand-line files. A modest saving on its own, and the guidance is now the relevant part
-  only.
-- **Facts instead of data.** A real Xray report is around 3,000 lines; the agent reads the nine-line flow table. A
-  module's dependency tree is one to two thousand lines; the agent reads none, the scripts do. Test output of hundreds
-  of lines becomes one line. Per step, under a thousand tokens of facts where it used to be tens of thousands, and the
-  same facts are not re-read on every turn because they are in `facts.md`.
+- **Instruction size per run.** The always-on file is 462 words, and the protocol, read once at the start of a run,
+  1,531. One agent is 785 to 1,329 words and one prompt 73 to 875, which makes 2,851 to 4,008 words for a run. A policy
+  file (294 to 973 words) and the instruction files for the touched path (168 to 310 each) come on top when the task
+  needs them. A thousand-line agent file is an estimated 7,000 to 8,000 words; that figure is not measured, because
+  those files are not in this repository. A modest saving on its own, and the guidance is now the relevant part only.
+- **Facts instead of data.** On the sample project the summaries are 77 bytes to 3 KB where the raw output is 1 KB to
+  20 KB (`docs/TECHNICAL-GUIDE.md`, section 13). On a real project the raw side grows and the summary hardly does: a
+  scanner report of 3,000 lines still ends as one table row per artifact, and a dependency tree is read by the scripts
+  and never by the agent. The same facts are not read again on every turn, because they are in `facts.md`. No token
+  count has been taken.
 - **Fewer turns.** One command, `scripts/cve-flow.sh`, replaces the sequence convert, dependency tree, triage, BOM
   lookup per artifact. On the sample the logging cleanup ran six themes with a compile, lint and test run after each
   and no re-reading of files between them.
@@ -223,5 +225,8 @@ In order of value, from the platform comparison kept in `docs/CLAUDE-CODE-PARITY
 - `PROMPTS.md`: every prompt, the line to type, the commands it runs.
 - `TESTING.md`: what to expect from each prompt on the sample project, and what counts as a breach.
 - `README.md`: setup per repository, OpenRewrite supply and licensing, client support.
+- `docs/BUSINESS-BRIEF.md`: the pack for readers who decide on it and do not read code.
+- `docs/TECHNICAL-GUIDE.md`: how every piece works, what is measured, and how to change the pack.
+- `docs/WINDOWS-CHECKLIST.md`: the steps to check the pack on a Windows laptop, with the line to look for at each step.
 - `docs/MCP-SETUP.md`: connecting the scanner for live data.
 - `ROADMAP.md`: the longer plan and the evidence behind it.

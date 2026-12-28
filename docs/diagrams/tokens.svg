@@ -11,13 +11,13 @@
   <rect x="30" y="137" width="790" height="26" fill="#fecaca"/><text x="40" y="156" class="s">gradlew dependencies for one module: ~2,000 lines</text>
   <rect x="30" y="169" width="200" height="26" fill="#fecaca"/><text x="40" y="188" class="s">test output: 500 lines</text>
   <rect x="30" y="201" width="120" height="26" fill="#fecaca"/><text x="40" y="220" class="s">jdeps: 300</text>
-  <text x="30" y="250" class="s">Roughly 40,000 to 60,000 tokens of input before the first decision, repeated every time the model looks again. Most of it is noise.</text>
+  <text x="30" y="250" class="s">About 5,800 lines, sent again on every turn, and most of it is noise. The line counts are estimates for a real service, not measurements.</text>
 
   <text x="30" y="300" class="t" font-weight="700">What it reads with the scripts (lines)</text>
-  <rect x="30" y="315" width="40" height="26" fill="#bbf7d0"/><text x="80" y="334" class="s">cve-flow table: 9 lines (artifact, CVEs, severity, resolved, BOM manages, fix, delta policy, verdict)</text>
-  <rect x="30" y="347" width="8" height="26" fill="#bbf7d0"/><text x="80" y="366" class="s">test-summary: 1 line (total, failures, errors, skipped, failing names)</text>
-  <rect x="30" y="379" width="50" height="26" fill="#bbf7d0"/><text x="80" y="398" class="s">LogAudit: 12 lines; TestMatrix: one line per method with missing cases; compile-errors: distinct errors only</text>
+  <rect x="30" y="315" width="40" height="26" fill="#bbf7d0"/><text x="80" y="334" class="s">cve-flow table: one row per artifact (artifact, CVEs, severity, resolved, BOM manages, fix, delta policy, verdict)</text>
+  <rect x="30" y="347" width="8" height="26" fill="#bbf7d0"/><text x="80" y="366" class="s">test-summary: 1 line (total, failures, errors, skipped), and the failing tests when there are any</text>
+  <rect x="30" y="379" width="40" height="26" fill="#bbf7d0"/><text x="80" y="398" class="s">LogAudit: counts and the heaviest statements; TestMatrix: one line per class or method; compile-errors: distinct errors only</text>
   <rect x="30" y="411" width="20" height="26" fill="#bbf7d0"/><text x="80" y="430" class="s">dep-path: RESOLVED, REQUESTED BY, MANAGED BY, the BomFix command to run</text>
-  <text x="30" y="462" class="s">Under 1,000 tokens of facts per step. The dependency tree is written to a file the scripts read; the model reads none of it.</text>
+  <text x="30" y="462" class="s">On the sample project these outputs are 1 to 25 lines each (measured pairs: raw-vs-summary.svg). The dependency tree goes to a file the scripts read; the model reads none of it.</text>
   <text x="30" y="492" class="s" font-style="italic">Second effect: a summary line cannot be misread. "resolved 9.0.83, fix 10.1.60, BOM major hop" leaves nothing to interpret, so there is nothing to hallucinate.</text>
 </svg>

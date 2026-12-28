@@ -1,13 +1,36 @@
 // Init script: dependency reports for EVERY project in one Gradle invocation, without touching build files.
 // Used by scripts/dep-tree.sh (agentDepTree) and scripts/dep-path.sh (agentDepInsight).
 //   ./gradlew --offline -q -I scripts/deps-init.gradle agentDepTree
-//   ./gradlew --offline -q -I scripts/deps-init.gradle agentDepInsight -Pagent.dep=snakeyaml
+//   ./gradlew --offline -q --max-workers=1 -I scripts/deps-init.gradle agentDepInsight -Pagent.dep=org.yaml:snakeyaml
+// --max-workers=1: the insight reports of all projects go to one output and must not be written at the same time.
+// agentDepInsight frames each project's report for scripts/dep-path.sh: "AGENT-PROJECT <path>" before it,
+// "AGENT-UNRESOLVED <n> <first three>" when entries of the classpath cannot be resolved, "AGENT-PROJECT-END <path>" after it.
 // Project properties: agent.conf (default runtimeClasspath), agent.deps.dir (tree files, relative to the root,
-//                     default build/agent-deptree), agent.dep (artifact name for the insight report).
+//                     default build/agent-deptree), agent.dep (group:artifact for the insight report; Gradle matches it
+//                     as a part of the name, so the report can also hold other artifacts).
 //
 // Why two extra task names: a bare `dependencies` or `dependencyInsight` on the command line runs in one project
 // only. A task registered here under its own name is selected in every project that has it, and it does nothing but
 // depend on that project's built-in report task, which keeps the defaults Gradle itself gives those tasks.
+
+// Prints the entries below this root component that the build cannot resolve. What they would bring in is in no report,
+// so "No dependencies matching" does not say that an artifact is absent. In a class of its own because the
+// configuration cache can store a task action that calls a static method, and not one that holds the script.
+class AgentReport {
+    static void unresolved(top) {
+        def bad = new LinkedHashSet(), seen = new HashSet(), todo = new ArrayDeque([top])
+        while (!todo.isEmpty()) {
+            def c = todo.poll()
+            if (!seen.add(c.id)) continue
+            c.dependencies.each { d ->
+                if (d instanceof org.gradle.api.artifacts.result.UnresolvedDependencyResult) bad.add(d.attempted.displayName)
+                else todo.add(d.selected)
+            }
+        }
+        if (!bad.isEmpty()) println "AGENT-UNRESOLVED ${bad.size()} ${bad.take(3).join(', ')}"
+    }
+}
+
 allprojects { p ->
     afterEvaluate {
         def confName = (p.findProperty('agent.conf') ?: 'runtimeClasspath').toString()
@@ -38,7 +61,14 @@ allprojects { p ->
             configuration = conf
             if (dep != null) setDependencySpec(dep.toString())
             onlyIf { wanted && dep != null }
-            doFirst { println "AGENT-PROJECT ${projectPath}" }
+            // A provider (Gradle 7.4 and later): nothing is resolved before the task runs, and the task stays usable with
+            // the configuration cache. An older Gradle has no such provider; there the action reads the result itself.
+            def root = null
+            try { root = conf.incoming.resolutionResult.rootComponent } catch (MissingPropertyException ignored) { }
+            if (root != null) doFirst { println "AGENT-PROJECT ${projectPath}"; AgentReport.unresolved(root.get()) }
+            else doFirst { println "AGENT-PROJECT ${projectPath}"; AgentReport.unresolved(conf.incoming.resolutionResult.root) }
+            // Printed only when the report ran to its end: a project that started and did not end has no report.
+            doLast { println "AGENT-PROJECT-END ${projectPath}" }
         }
         p.tasks.register('agentDepInsight') { dependsOn 'dependencyInsight' }
     }

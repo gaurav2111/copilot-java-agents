@@ -1,5 +1,5 @@
 ---
-description: "Validate the agent pack against this repository: prerequisites, every script, stack detection; writes SETUP-REPORT.md and proposes the stack block"
+description: "Validate the agent pack against this repository: prerequisites, the core scripts, stack detection; writes SETUP-REPORT.md and proposes the stack block"
 argument-hint: "optional: --quick"
 ---
 Run `scripts/setup-check.sh ${input:flags:}` from the repository root and read `SETUP-REPORT.md`.

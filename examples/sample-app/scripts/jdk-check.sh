@@ -26,9 +26,9 @@ echo "java -version:       $(java -version 2>&1 | head -1)"
 if [ "$BUILD" = gradle ]; then
   echo "gradle wrapper:      $(grep -o 'gradle-[0-9.]*' gradle/wrapper/gradle-wrapper.properties 2>/dev/null | head -1)  (gradle/wrapper/gradle-wrapper.properties)"
   grep -E '\.gradle(\.kts)?$|\.toml$' "$WORK/files.txt" | tr '\n' '\0' \
-    | xargs -0 grep -HnE 'languageVersion|sourceCompatibility|targetCompatibility|options\.release|release\.set|JavaVersion\.' 2>/dev/null | sed 's/^/  /' | head -n 10
+    | xargs -0 grep -HnE 'languageVersion|sourceCompatibility|targetCompatibility|options\.release|release\.set|JavaVersion\.' 2>/dev/null | sed 's/^/  /' | head -n 10 | tr -d '\r'
 else
-  grep -nE 'maven.compiler.(release|source|target)|<release>|<source>|<target>' pom.xml 2>/dev/null | sed 's/^/  pom.xml:/' | head -n 6
+  grep -nE 'maven.compiler.(release|source|target)|<release>|<source>|<target>' pom.xml 2>/dev/null | sed 's/^/  pom.xml:/' | head -n 6 | tr -d '\r'
 fi
 
 # --- class directories and runtime classpath, as TAB-separated "AGENT-..." lines (format: scripts/classpath-init.gradle)
@@ -40,7 +40,9 @@ if [ "$BUILD" = gradle ]; then
   STATUS=$?
   case "$FACTS" in
     *AGENT-SEP*) ;;
-    *) echo "could not read the class directories from the build (build exit $STATUS); run scripts/compile-errors.sh ${MODULE:-} for the cause"; exit 1;;
+    *) echo "could not read the class directories from the build (build exit $STATUS); run scripts/compile-errors.sh${MODULE:+ $MODULE} for the cause"
+       [ $STATUS -ge 126 ] && crlf_advice ""      # 126, 127: the shell could not start the script at all
+       exit 1;;
   esac
 else
   SEP=":"; case "${OSTYPE:-}" in msys*|cygwin*|win*) SEP=";";; esac

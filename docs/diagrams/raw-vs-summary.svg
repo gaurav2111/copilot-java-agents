@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="700" viewBox="0 0 1240 700" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#dc2626"/></marker>
+  </defs>
+  <rect width="1240" height="700" fill="#ffffff"/>
+  <text x="620" y="40" text-anchor="middle" font-size="19" fill="#0f172a" font-weight="700">What the model has to read: the raw material against the script's summary</text>
+  <rect x="253" y="60" width="11" height="11" rx="2" ry="2" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="269" y="70" font-size="13" fill="#475569">raw material, in bytes</text>
+  <rect x="418" y="60" width="11" height="11" rx="2" ry="2" fill="#dcfce7" stroke="#16a34a" stroke-width="1.2"/>
+  <text x="434" y="70" font-size="13" fill="#475569">what the script prints, in bytes</text>
+  <text x="631" y="70" font-size="13" fill="#475569">each pair is drawn to its own scale: the raw bar is 100 percent</text>
+  <text x="30" y="117" font-size="14" fill="#1e293b" font-weight="700">Coverage of a module</text>
+  <text x="30" y="136" font-size="12.5" fill="#475569">the JaCoCo XML report</text>
+  <text x="30" y="153" font-size="12.5" fill="#475569">CoverageGaps.java: 6 lines</text>
+  <rect x="500" y="106" width="520" height="16" rx="3" ry="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+  <text x="1030" y="119" font-size="12.5" fill="#475569">19,900</text>
+  <rect x="500" y="130" width="17.7" height="16" rx="3" ry="3" fill="#86efac" stroke="#16a34a" stroke-width="1"/>
+  <text x="527.69" y="143" font-size="12.5" fill="#475569">677</text>
+  <text x="1210" y="133" text-anchor="end" font-size="14" fill="#1e293b" font-weight="700">29 times smaller</text>
+  <path d="M30 166 L1210 166" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="30" y="191" font-size="14" fill="#1e293b" font-weight="700">A test run that passes</text>
+  <text x="30" y="210" font-size="12.5" fill="#475569">the build output, 23 lines</text>
+  <text x="30" y="227" font-size="12.5" fill="#475569">test-summary.sh: 1 line</text>
+  <rect x="500" y="180" width="520" height="16" rx="3" ry="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+  <text x="1030" y="193" font-size="12.5" fill="#475569">1,023</text>
+  <rect x="500" y="204" width="39.1" height="16" rx="3" ry="3" fill="#86efac" stroke="#16a34a" stroke-width="1"/>
+  <text x="549.14" y="217" font-size="12.5" fill="#475569">77</text>
+  <text x="1210" y="207" text-anchor="end" font-size="14" fill="#1e293b" font-weight="700">13 times smaller</text>
+  <path d="M30 240 L1210 240" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="30" y="265" font-size="14" fill="#1e293b" font-weight="700">A test that fails</text>
+  <text x="30" y="284" font-size="12.5" fill="#475569">the build output, 39 lines</text>
+  <text x="30" y="301" font-size="12.5" fill="#475569">test-summary.sh: 3 lines</text>
+  <rect x="500" y="254" width="520" height="16" rx="3" ry="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+  <text x="1030" y="267" font-size="12.5" fill="#475569">1,607</text>
+  <rect x="500" y="278" width="79.6" height="16" rx="3" ry="3" fill="#86efac" stroke="#16a34a" stroke-width="1"/>
+  <text x="589.602" y="291" font-size="12.5" fill="#475569">246</text>
+  <text x="1210" y="281" text-anchor="end" font-size="14" fill="#1e293b" font-weight="700">6.5 times smaller</text>
+  <path d="M30 314 L1210 314" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="30" y="339" font-size="14" fill="#1e293b" font-weight="700">Where a library version comes from</text>
+  <text x="30" y="358" font-size="12.5" fill="#475569">the dependency tree of one module, 102 lines</text>
+  <text x="30" y="375" font-size="12.5" fill="#475569">dep-path.sh: 16 lines</text>
+  <rect x="500" y="328" width="520" height="16" rx="3" ry="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+  <text x="1030" y="341" font-size="12.5" fill="#475569">6,293</text>
+  <rect x="500" y="352" width="104.4" height="16" rx="3" ry="3" fill="#86efac" stroke="#16a34a" stroke-width="1"/>
+  <text x="614.446" y="365" font-size="12.5" fill="#475569">1,264</text>
+  <text x="1210" y="355" text-anchor="end" font-size="14" fill="#1e293b" font-weight="700">5.0 times smaller</text>
+  <path d="M30 388 L1210 388" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="30" y="413" font-size="14" fill="#1e293b" font-weight="700">Scanner findings for one module</text>
+  <text x="30" y="432" font-size="12.5" fill="#475569">the report and the dependency tree, 254 lines</text>
+  <text x="30" y="449" font-size="12.5" fill="#475569">cve-flow.sh: 21 lines</text>
+  <rect x="500" y="402" width="520" height="16" rx="3" ry="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+  <text x="1030" y="415" font-size="12.5" fill="#475569">9,851</text>
+  <rect x="500" y="426" width="158.2" height="16" rx="3" ry="3" fill="#86efac" stroke="#16a34a" stroke-width="1"/>
+  <text x="668.201" y="439" font-size="12.5" fill="#475569">2,997</text>
+  <text x="1210" y="429" text-anchor="end" font-size="14" fill="#1e293b" font-weight="700">3.3 times smaller</text>
+  <path d="M30 462 L1210 462" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="30" y="487" font-size="14" fill="#1e293b" font-weight="700">One compile error</text>
+  <text x="30" y="506" font-size="12.5" fill="#475569">the build output, 30 lines</text>
+  <text x="30" y="523" font-size="12.5" fill="#475569">compile-errors.sh: 7 lines</text>
+  <rect x="500" y="476" width="520" height="16" rx="3" ry="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+  <text x="1030" y="489" font-size="12.5" fill="#475569">1,230</text>
+  <rect x="500" y="500" width="155.6" height="16" rx="3" ry="3" fill="#86efac" stroke="#16a34a" stroke-width="1"/>
+  <text x="665.577" y="513" font-size="12.5" fill="#475569">368</text>
+  <text x="1210" y="503" text-anchor="end" font-size="14" fill="#1e293b" font-weight="700">3.3 times smaller</text>
+  <path d="M30 536 L1210 536" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="30" y="561" font-size="14" fill="#1e293b" font-weight="700">The build facts at the start of a run</text>
+  <text x="30" y="580" font-size="12.5" fill="#475569">six build files, 72 lines</text>
+  <text x="30" y="597" font-size="12.5" fill="#475569">preflight.sh: 25 lines</text>
+  <rect x="500" y="550" width="520" height="16" rx="3" ry="3" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1"/>
+  <text x="1030" y="563" font-size="12.5" fill="#475569">3,159</text>
+  <rect x="500" y="574" width="242.0" height="16" rx="3" ry="3" fill="#86efac" stroke="#16a34a" stroke-width="1"/>
+  <text x="751.975" y="587" font-size="12.5" fill="#475569">1,470</text>
+  <text x="1210" y="577" text-anchor="end" font-size="14" fill="#1e293b" font-weight="700">2.1 times smaller</text>
+  <path d="M30 610 L1210 610" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="620" y="640" text-anchor="middle" font-size="13" fill="#475569">Measured on the sample project of this repository (3 modules, 2 tests), 2026-12-26. Sizes are bytes, not tokens; no token count was taken.</text>
+  <text x="620" y="662" text-anchor="middle" font-size="13" fill="#1e293b" font-style="italic">The scripts do not make a build faster: where one starts the build tool, it is the same call as the raw command. What shrinks is what has to be read.</text>
+</svg>

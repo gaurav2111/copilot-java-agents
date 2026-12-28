@@ -16,7 +16,7 @@ Claude Code, the open-source configuration collection from an Anthropic hackatho
 agents, commands, rules and hooks. Ours applies that shape to GitHub Copilot and to one domain, Java maintenance.
 
 - **Instructions**: one 29-line file always on, with the stack, the commands and the hard rules. Path rules for Java,
-  tests, build files and docs load only when such a file is touched.
+  tests, build files, docs and logging configuration load only when such a file is touched.
 - **Agents**: seven short files, one per task type: planner, upgrader, security-fixer, migrator, test-engineer,
   docs-writer, log-engineer. Only the one you pick is loaded.
 - **Prompts**: slash commands like `/upgrade-java order-service | 21` or `/fix-cves findings.csv | all | HIGH`. They
@@ -31,13 +31,13 @@ agents, commands, rules and hooks. Ours applies that shape to GitHub Copilot and
 
 Copilot now bills per token, so the design makes the model read less, not think less:
 
-- The model never reads a raw log. A dependency tree of 120 lines becomes five triage rows; a multi-megabyte coverage
-  report becomes three ranked classes; a test run becomes one line. Scripts do that, deterministically, at zero token
-  cost.
+- The model never reads a raw log. On the sample project a dependency tree of 124 lines becomes five triage rows, a
+  coverage report of 20 KB becomes six lines, and a test run becomes one line. Scripts do that, deterministically, at
+  zero token cost.
 - Mechanical edits go through OpenRewrite recipes, which are exact and free. The model only handles what the recipe
   leaves behind.
-- Each agent has a read budget: eight files for a flow, fifteen for a module. Reaching it stops the agent at a gate
-  rather than letting it crawl the repository.
+- Agents have read limits, for example eight files for a documented flow and fifteen for a module. Reaching one stops
+  the agent at a gate rather than letting it crawl the repository.
 - Long tasks span several short chats. The work files are the memory, so a new chat resumes without re-sending the
   history.
 - Cheaper models can be pinned to the mechanical agents, the strong one to planning and migrations.
@@ -56,8 +56,8 @@ Gradle and Maven, on the Copilot seats we already have. Feedback welcome while i
 ## OpenRewrite: how it is integrated and how we use it
 
 OpenRewrite applies a known rule to code: rename a package, replace an API, bump a version, migrate a test
-annotation. It does that on a type-resolved model of the whole build, so it never misses a usage and never breaks
-formatting. In the pack it is the first thing an agent reaches for whenever a change can be written as a rule; the
+annotation. It does that on a type-resolved model of the whole build, so it finds usages a text search misses and keeps
+the formatting of the file. In the pack it is the first thing an agent reaches for whenever a change can be written as a rule; the
 model only handles what the recipe leaves behind.
 
 **How it is wired in**
@@ -70,7 +70,7 @@ model only handles what the recipe leaves behind.
 - `rewrite.yml` holds our own bundles under the `com.example` prefix, so an agent runs one name instead of reasoning
   about ten recipes: Java 21 upgrade (full, and a minimal variant without syntax modernisation), Spring Boot 3
   upgrade, test stack modernisation (JUnit 4 to 5, Mockito 5, Hamcrest to AssertJ), dependency bump, post-migration
-  cleanup, and a security bundle marked optional because it needs a paid subscription.
+  cleanup, logging hygiene, and a security bundle that is marked as needing a paid subscription.
 - One table, `.github/RECIPES.md`, maps tasks to recipe names and artifacts, checked against the recipe catalog, with
   the licence of each artifact noted. An agent finds its row with one search; the table is never loaded whole.
 
@@ -101,13 +101,13 @@ correct, and what it cost.
 
 ## What it can do today
 
-Type `/` in Copilot chat to see these. Each one names its agent and stops to ask for what it needs. Select that agent in
+Type `/` in Copilot chat to see these. Each one names its agent (`/setup` and `/resume` need none) and stops to ask for what it needs. Select that agent in
 the picker before you type the command (`PROMPTS.md` lists the pairs), unless `scripts/plugin-probe.sh` has shown that
 your plugin version switches to it by itself. Arguments are separated by `|`.
 
 | Prompt | What happens |
 |---|---|
-| `/setup` | Validates the pack against the repository: prerequisites, every script, stack detection. Writes `SETUP-REPORT.md`. Run first. |
+| `/setup` | Validates the pack against the repository: prerequisites, the core scripts, stack detection. Writes `SETUP-REPORT.md`. Run first. |
 | `/plan <task>` | Read-only. Facts from the build files with sources, multiple-choice questions, then a numbered plan with risks. |
 | `/upgrade-java <module> \| <version>` | Java version hop: toolchain, OpenRewrite recipe, residue, tests, smoke start. |
 | `/upgrade-spring-boot <module or all> \| <version>` | Spring Boot hop, one major at a time, with the properties migrator and security changes called out. |

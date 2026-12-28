@@ -12,8 +12,8 @@
   <!-- row 1 -->
   <rect x="30" y="90" width="200" height="90" class="box" fill="#dcfce7" stroke="#16a34a"/>
   <text x="130" y="115" text-anchor="middle" class="t" font-weight="700">G0  Read, do not guess</text>
-  <text x="130" y="138" text-anchor="middle" class="s">build files, catalog, SETUP-REPORT</text>
-  <text x="130" y="157" text-anchor="middle" class="s">fact scripts, unfinished plan?</text>
+  <text x="130" y="138" text-anchor="middle" class="s">one call: scripts/preflight.sh</text>
+  <text x="130" y="157" text-anchor="middle" class="s">setup, rules, build facts</text>
 
   <rect x="280" y="90" width="200" height="90" class="box" fill="#fef3c7" stroke="#d97706"/>
   <text x="380" y="115" text-anchor="middle" class="t" font-weight="700">G1  Facts + questions</text>
@@ -50,9 +50,9 @@
 
   <rect x="570" y="280" width="210" height="110" class="box" fill="#dcfce7" stroke="#16a34a"/>
   <text x="675" y="305" text-anchor="middle" class="t" font-weight="700">Scripts verify</text>
-  <text x="675" y="328" text-anchor="middle" class="s">compile-errors, test-summary,</text>
-  <text x="675" y="347" text-anchor="middle" class="s">lint, dep-path proof, counts</text>
-  <text x="675" y="366" text-anchor="middle" class="s">not worse than baseline</text>
+  <text x="675" y="328" text-anchor="middle" class="s">one call: scripts/checkpoint.sh</text>
+  <text x="675" y="347" text-anchor="middle" class="s">compile, tests, lint, versions,</text>
+  <text x="675" y="366" text-anchor="middle" class="s">CHECKPOINT: PASS or FAIL</text>
 
   <rect x="830" y="280" width="210" height="110" class="box" fill="#fef3c7" stroke="#d97706"/>
   <text x="935" y="305" text-anchor="middle" class="t" font-weight="700">COMMIT POINT</text>

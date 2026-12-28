@@ -18,7 +18,7 @@ PROFILES=$(find "$MOD" -path '*/src/test/resources/*' \( -name 'application-*.ym
 [ -z "$PROFILES" ] && echo "  none under src/test/resources (the base class will need one: application-test.yml)"
 for f in $PROFILES; do
   echo "  $f"
-  grep -nE 'datasource\.url|datasource:|url:|emulator-host|pubsub|flyway|liquibase|ddl-auto|credentials' "$f" | sed 's/^/      /' | cut -c1-140
+  grep -nE 'datasource\.url|datasource:|url:|emulator-host|pubsub|flyway|liquibase|ddl-auto|credentials' "$f" | tr -d '\r' | sed 's/^/      /' | cut -c1-140      # a checkout with Windows line endings: no CR in the quoted lines
 done
 echo "== connection values (env, never written by an agent)"
 for v in TEST_DB_URL TEST_DB_USER TEST_DB_PASSWORD PUBSUB_EMULATOR_HOST; do
@@ -28,7 +28,7 @@ LOCAL=$(find "$MOD" -name 'application-test-local.*' -not -path '*/build/*' 2>/d
 [ -n "$LOCAL" ] && echo "  local override file: $LOCAL $(git check-ignore -q "$LOCAL" 2>/dev/null && echo '(git-ignored)' || echo '(NOT git-ignored: must not hold a password)')"
 echo "== database"
 URL="${TEST_DB_URL:-}"
-[ -z "$URL" ] && [ -n "$PROFILES$LOCAL" ] && URL=$(grep -hoE 'jdbc:[a-z0-9]+://[^ "'"'"']+' $PROFILES ${LOCAL:-} 2>/dev/null | head -1)
+[ -z "$URL" ] && [ -n "$PROFILES$LOCAL" ] && URL=$(grep -hoE 'jdbc:[a-z0-9]+://[^ "'"'"']+' $PROFILES ${LOCAL:-} 2>/dev/null | head -1 | tr -d '\r')
 if [ -n "$URL" ]; then
   HP=$(echo "$URL" | sed -E 's#^jdbc:[a-z0-9]+://##; s#[/?].*##'); H="${HP%%:*}"; P="${HP##*:}"; [ "$H" = "$P" ] && P=5432
   echo "  url: $(echo "$URL" | sed -E 's#(//[^:/@]+):[^@/]+@#\1:***@#')"; echo "  host $H port $P: $(reach "$H" "$P")"

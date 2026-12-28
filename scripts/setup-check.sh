@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # One-time (and after any build change) validation of the agent pack against THIS repository.
-# Runs every script, checks every prerequisite, auto-detects the stack, and writes SETUP-REPORT.md.
+# Checks the prerequisites, runs the core scripts (compile, tests, coverage, dependency tree and path, triage, JDK
+# check, OpenRewrite dry run, preflight, checkpoint, hook self-test), detects the stack, and writes SETUP-REPORT.md.
 # Agents refuse to start a task without a passing, current report (AGENT-PROTOCOL.md section G0).
 # Never downloads anything: runs offline and tells you the one online command to run when something is not cached.
 # Usage: scripts/setup-check.sh [--quick]     (--quick skips the test run and the OpenRewrite dry run)
@@ -27,7 +28,8 @@ if [ "$BUILD" = gradle ]; then
 else
   [ -x ./mvnw ] && row PASS "maven wrapper" "./mvnw present" || row WARN "maven wrapper" "no ./mvnw; scripts fall back to mvn on PATH"
 fi
-for t in java javac javap jdeps git; do have "$t" && row PASS "tool on PATH: $t" "$($t --version 2>&1 | head -1 | head -c 80)" || row FAIL "tool on PATH: $t" "not found; JDK bin must be on PATH in the IDE terminal"; done
+# javap has no --version option: it takes -version
+for t in java javac javap jdeps git; do V=--version; [ "$t" = javap ] && V=-version; have "$t" && row PASS "tool on PATH: $t" "$($t $V 2>&1 | head -1 | head -c 80)" || row FAIL "tool on PATH: $t" "not found; JDK bin must be on PATH in the IDE terminal"; done
 if have jdeprscan; then row PASS "tool on PATH: jdeprscan" "$(jdeprscan --version 2>&1 | head -1 | head -c 60)"
 else JH=$(java -XshowSettings:properties -version 2>&1 | grep -oE 'java.home = .*' | sed 's/java.home = //'); [ -x "$JH/bin/jdeprscan" ] && row WARN "tool on PATH: jdeprscan" "present in $JH/bin but not on PATH; jdk-check.sh does not need it there (it starts the scan through java)" || row WARN "tool on PATH: jdeprscan" "not in this JDK (jlinked/minimal runtime?); jdk-check.sh skips the deprecation scan and says so"; fi
 JV=$(java -version 2>&1 | grep -oE '"[0-9]+' | tr -d '"' | head -1); [ "${JV:-0}" -ge 11 ] && row PASS "JDK >= 11 for the Java helper tools" "java $JV" || row FAIL "JDK >= 11" "java $JV"
@@ -72,9 +74,17 @@ echo "== detecting stack"
 if [ "$BUILD" = gradle ]; then
   PROJECTS=$(gradle_projects | tr '\n' ' ')
   if [ -n "$PROJECTS" ]; then row PASS "projects listed" "$PROJECTS"
-  # no subproject is normal for a single-project build: the root is the module, written "."
-  elif $BW -q $OFFLINE projects >/dev/null 2>&1; then PROJECTS="."; row PASS "projects listed" "single project: the root is the module, pass . as the module name"
-  else row FAIL "projects listed" "gradle projects failed (is the daemon/offline cache OK?)"; fi
+  else
+    # no subproject is normal for a single-project build: the root is the module, written "."
+    # shellcheck disable=SC2086
+    PJ_OUT=$($BW -q $OFFLINE projects 2>&1); PJ_RC=$?
+    if [ $PJ_RC -eq 0 ]; then PROJECTS="."; row PASS "projects listed" "single project: the root is the module, pass . as the module name"
+    elif ADVICE=$(crlf_advice "$PJ_OUT"); then row FAIL "projects listed" "$ADVICE"
+    else
+      WHY=$(printf '%s\n' "$PJ_OUT" | tr -d '\r' | grep -A1 'What went wrong' | tail -n 1); [ -z "$WHY" ] && WHY=$(printf '%s\n' "$PJ_OUT" | tr -d '\r' | grep -v '^[[:space:]]*$' | head -n 1)
+      row FAIL "projects listed" "gradle projects failed (exit $PJ_RC): ${WHY:-no output; is the daemon or the offline cache OK?}"
+    fi
+  fi
   # One walk of the tree for all build files, used by every detection below. Build output, VCS and tool directories
   # are not entered, and the init scripts of this pack are not part of the project's build.
   BF_ALL=$(find . \( -name build -o -name .git -o -name .gradle -o -name node_modules \) -prune -o -type f \( -name '*.gradle' -o -name '*.gradle.kts' -o -name '*.toml' \) -print 2>/dev/null | grep -v '^\./scripts/' | sort)
@@ -107,7 +117,7 @@ row PASS "version source" "$CATALOG"
 
 # ---------- 3. run the scripts ----------
 echo "== running scripts (offline)"
-OUT=$(scripts/compile-errors.sh 2>&1); if echo "$OUT" | grep -q "COMPILE OK"; then row PASS "compile-errors.sh (all projects)" "$(echo "$OUT" | head -1)"; elif echo "$OUT" | grep -qiE "offline|No cached version|Could not resolve"; then row WARN "compile-errors.sh (all projects)" "offline cache incomplete: run once  bash -c 'BUILD_OFFLINE= scripts/compile-errors.sh'  then rerun setup"; else row FAIL "compile-errors.sh (all projects)" "$(echo "$OUT" | head -3 | tr '\n' ' ')"; fi
+OUT=$(scripts/compile-errors.sh 2>&1); if echo "$OUT" | grep -q "COMPILE OK"; then row PASS "compile-errors.sh (all projects)" "$(echo "$OUT" | head -1)"; elif echo "$OUT" | grep -qiE "offline|No cached version|Could not resolve"; then row WARN "compile-errors.sh (all projects)" "offline cache incomplete: run once  bash -c 'BUILD_OFFLINE= scripts/compile-errors.sh'  then rerun setup"; else ADVICE=$(echo "$OUT" | grep -m1 'has Windows line endings' | sed 's/^--- //'); row FAIL "compile-errors.sh (all projects)" "${ADVICE:-$(echo "$OUT" | head -3 | tr '\n' ' ')}"; fi
 # first project that actually has test sources
 FIRST=""; for cand in $PROJECTS; do d="$( [ "$BUILD" = gradle ] && gradle_dir "$cand" || echo "$cand")"; [ -d "$d/src/test" ] && { FIRST="$cand"; break; }; done
 if [ $QUICK -eq 0 ] && [ -n "$FIRST" ]; then
@@ -117,7 +127,9 @@ if [ $QUICK -eq 0 ] && [ -n "$FIRST" ]; then
     OUT=$(java scripts/CoverageGaps.java all 70 3 2>&1); echo "$OUT" | grep -q "COVERAGE SUMMARY" && row PASS "CoverageGaps.java" "$(echo "$OUT" | head -1)" || row FAIL "CoverageGaps.java" "$(echo "$OUT" | head -1)"
   else row WARN "CoverageGaps.java" "no JaCoCo XML report found after the test run; enable the XML report"; fi
 else row WARN "test-summary.sh / CoverageGaps.java" "skipped (--quick, or no project with src/test found)"; fi
-OUT=$(scripts/dep-tree.sh 2>&1); echo "$OUT" | grep -q "DEPTREE" && row PASS "dep-tree.sh" "$(echo "$OUT" | head -1)" || row FAIL "dep-tree.sh" "$(echo "$OUT" | head -1)"
+OUT=$(scripts/dep-tree.sh 2>&1)
+# a tree that is not whole: the two words of the DEPTREE line with their reason, then the first cause line under it
+case "$OUT" in *INCOMPLETE*|*UNRESOLVED*) row WARN "dep-tree.sh" "$(echo "$OUT" | head -1 | grep -oE '(INCOMPLETE|UNRESOLVED) \([^)]*\)' | sed 's/; the cause is under this line//' | tr '\n' ' ')$(echo "$OUT" | sed -n '2p' | sed 's/^ *//')";; *DEPTREE*) row PASS "dep-tree.sh" "$(echo "$OUT" | head -1)";; *) row FAIL "dep-tree.sh" "$(echo "$OUT" | head -1)";; esac
 if [ -f findings.csv ]; then OUT=$(java scripts/CveTriage.java findings.csv "$BUILD_DIR/deptree.txt" 2>&1); echo "$OUT" | grep -q "CVE TRIAGE" && row PASS "CveTriage.java (findings.csv)" "$(echo "$OUT" | head -1)" || row FAIL "CveTriage.java" "$(echo "$OUT" | head -1)"; else row WARN "CveTriage.java" "no findings.csv at the root; export one from the scanner (groupId,artifactId,version,cve,severity,fixVersion) to test"; fi
 FIRSTDEP=$(grep -oE '[a-z0-9.-]+:[a-z0-9.-]+' "$BUILD_DIR/deptree.txt" 2>/dev/null | grep -v '^project' | head -1)
 if [ -n "$FIRSTDEP" ]; then OUT=$(scripts/dep-path.sh "$FIRSTDEP" 2>&1); echo "$OUT" | grep -qE "RESOLVED|DIRECT|TRANSITIVE" && row PASS "dep-path.sh ($FIRSTDEP)" "$(echo "$OUT" | grep -m1 -E 'RESOLVED|DIRECT' | sed 's/^ *//')" || row FAIL "dep-path.sh" "$(echo "$OUT" | head -1)"; fi
@@ -170,7 +182,7 @@ STATUS="PASS"; [ $WARN -gt 0 ] && STATUS="PASS WITH WARNINGS"; [ $FAIL -gt 0 ] &
   echo '```'
   echo
   echo "## Fix list (FAIL first, then WARN)"
-  echo "$ROWS" | grep -E '^\| (FAIL|WARN) ' | sed 's/^| \([A-Z]*\) | \(.*\) | \(.*\) |$/- [\1] \2: \3/'
+  for S in FAIL WARN; do echo "$ROWS" | grep -E "^\| $S " | sed 's/^| \([A-Z]*\) | \(.*\) | \(.*\) |$/- [\1] \2: \3/'; done
 } > "$REPORT"
 echo "== $STATUS (pass $PASS, warn $WARN, fail $FAIL) -> $REPORT"
 [ $FAIL -eq 0 ]

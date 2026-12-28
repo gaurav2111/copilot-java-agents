@@ -8,7 +8,9 @@
 type: specs.openrewrite.org/v1beta/recipe
 name: com.example.Java21Upgrade
 displayName: "Java 21 upgrade bundle"
-description: "Java 21 migration plus the repository's own conventions. No syntax modernisation."
+description: >
+  The full Java 21 migration recipe, which also modernises syntax, plus the repository's own conventions. For build
+  files and removed APIs only, run com.example.Java21UpgradeMinimal.
 recipeList:
   - org.openrewrite.java.migrate.UpgradeToJava21
   # Example of a repo-specific follow-up: pin the compiler release in every module that declares it.
@@ -61,7 +63,7 @@ type: specs.openrewrite.org/v1beta/recipe
 name: com.example.SecurityHygiene
 displayName: "code-level security hygiene (REQUIRES a Moderne subscription)"
 description: >
-  org.openrewrite.recipe:rewrite-java-security is under the Moderne Proprietary License. Delete this entry if the
+  org.openrewrite.recipe:rewrite-java-security is under the Moderne Proprietary License. Delete this entry if
   there is no subscription; the security-fixer agent then works manually. Behaviour-preserving fixes only.
 recipeList:
   - org.openrewrite.java.security.JavaSecurityBestPractices

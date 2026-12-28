@@ -81,7 +81,22 @@ PER_MODULE="${PARSED%%$'\n'*}"; REST="${PARSED#*$'\n'}"; TOTAL="${REST%%$'\n'*}"
 echo "COMPILE FAILED${MODULE:+ ($MODULE)} [$BUILD]$FLAGS_NOTE - distinct errors (max $MAX):"
 [ -n "$PER_MODULE" ] && echo "--- errors per module: $PER_MODULE"
 [ -n "$ERRORS" ] && printf '%s\n' "$ERRORS" | sort -u | head -n "$MAX"
-echo "--- total error lines: $TOTAL (showing up to $MAX distinct)"
+[ "$TOTAL" -gt 0 ] && echo "--- total error lines: $TOTAL (showing up to $MAX distinct)"
 # Non-compiler failures (plugin, dependency resolution)
-printf '%s\n' "$OUT" | grep -E 'Could not resolve|Could not find|Failed to execute goal|Non-resolvable|BUILD FAILURE|FAILURE: Build failed|FAILURE: Build completed|What went wrong' -A1 | grep -v '^--$' | sort -u | head -n 10
+CAUSE=$(printf '%s\n' "$OUT" | grep -E 'Could not resolve|Could not find|No cached version|Failed to execute goal|Non-resolvable|BUILD FAILURE|FAILURE: Build failed|FAILURE: Build completed|What went wrong' -A1 | grep -vE '^--$|^(\[ERROR\])?[[:space:]]*$' | sort -u | head -n 12)
+if [ -n "$CAUSE" ]; then
+  printf '%s\n' "$CAUSE"
+  case "$CAUSE" in
+    *"No cached version"*|*"offline mode"*)
+      echo "--- not in the offline cache. One online build fetches it, and the user starts it: $(online_cmd "${ONLINE_HINT:-scripts/compile-errors.sh${MODULE:+ $MODULE}}")";;
+    *"was not found in any of the following sources"*|*"Could not resolve plugin artifact"*)
+      # a plugin version: offline, Gradle does not say that the cache is the reason
+      [ -n "$OFFLINE" ] && echo "--- this build ran offline. If that plugin version exists, one online build fetches it, and the user starts it: $(online_cmd "${ONLINE_HINT:-scripts/compile-errors.sh${MODULE:+ $MODULE}}")";;
+  esac
+elif [ -z "$ERRORS" ]; then
+  # neither a compiler error nor a known build failure: the build did not get as far as compiling
+  echo "--- the build ended with exit status $STATUS before it compiled anything. Its first lines:"
+  printf '%s\n' "$OUT" | grep -v '^[[:space:]]*$' | head -n 6 | cut -c1-300
+  ADVICE=$(crlf_advice "$OUT") && echo "--- $ADVICE"
+fi
 exit $STATUS

@@ -196,6 +196,7 @@ LOGF="$LOG" awk '
 if [ "$STATUS" -ne 0 ]; then
   echo "--- last lines of the log:"
   grep -vE "$NOISE" "$LOG" | tail -n 40
+  ADVICE=$(crlf_advice "$(head -n 40 "$LOG")") && echo "--- $ADVICE"
   echo "--- OPENREWRITE BUILD FAILED (exit $STATUS). Nothing was evaluated. Usual causes: plugin/recipe artifact not"
   echo "    resolvable offline (ask the user to run it once online: bash -c 'BUILD_OFFLINE= scripts/rewrite.sh ...'), mirror missing org.openrewrite, or an"
   echo "    unresolvable project dependency. Fix resolution first; do not interpret an empty patch as 'no changes'."

@@ -1,0 +1,2 @@
+# bash fails on CR LF line endings: keep the start script LF on every platform, whatever core.autocrlf says.
+gradlew text eol=lf

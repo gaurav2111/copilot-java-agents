@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="664" viewBox="0 0 1240 664" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#dc2626"/></marker>
+  </defs>
+  <rect width="1240" height="664" fill="#ffffff"/>
+  <text x="620" y="40" text-anchor="middle" font-size="19" fill="#0f172a" font-weight="700">How a rule becomes a check: one tool call on its way through the guard</text>
+  <rect x="30" y="76" width="270" height="132" rx="8" ry="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="165" y="102" text-anchor="middle" font-size="15" fill="#1e293b" font-weight="700">1 The agent calls a tool</text>
+  <text x="165" y="128" text-anchor="middle" font-size="13" fill="#475569">a terminal command,</text>
+  <text x="165" y="147" text-anchor="middle" font-size="13" fill="#475569">a file edit or a file read</text>
+  <rect x="333" y="76" width="270" height="132" rx="8" ry="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="468" y="102" text-anchor="middle" font-size="15" fill="#1e293b" font-weight="700">2 Copilot fires preToolUse</text>
+  <text x="468" y="128" text-anchor="middle" font-size="13" fill="#475569">.github/hooks/hooks.json starts</text>
+  <text x="468" y="147" text-anchor="middle" font-size="13" fill="#475569">guard.sh through bash,</text>
+  <text x="468" y="166" text-anchor="middle" font-size="13" fill="#475569">before the call runs</text>
+  <rect x="636" y="76" width="270" height="132" rx="8" ry="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="771" y="102" text-anchor="middle" font-size="15" fill="#1e293b" font-weight="700">3 guard.sh reads the call</text>
+  <text x="771" y="128" text-anchor="middle" font-size="13" fill="#475569">one JSON object on standard input:</text>
+  <text x="771" y="147" text-anchor="middle" font-size="13" fill="#475569">the tool, and its command or path;</text>
+  <text x="771" y="166" text-anchor="middle" font-size="13" fill="#475569">a read is allowed at once</text>
+  <rect x="940" y="76" width="270" height="132" rx="8" ry="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="1075" y="102" text-anchor="middle" font-size="15" fill="#1e293b" font-weight="700">4 It applies the rules</text>
+  <text x="1075" y="128" text-anchor="middle" font-size="13" fill="#475569">built in: git writes, downloads, installs,</text>
+  <text x="1075" y="147" text-anchor="middle" font-size="13" fill="#475569">publish, deploy, recursive deletes</text>
+  <text x="1075" y="166" text-anchor="middle" font-size="13" fill="#475569">yours: the path and command lines</text>
+  <text x="1075" y="185" text-anchor="middle" font-size="13" fill="#475569">of .github/AGENT-RULES.md</text>
+  <path d="M300 142 L333 142" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M603 142 L636 142" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M906 142 L940 142" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M1075 208 L1075 238 L920 238 L920 268" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M920 238 L320 238 L320 268" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+  <text x="330" y="232" font-size="13" fill="#1e293b">a rule matches</text>
+  <text x="930" y="232" font-size="13" fill="#1e293b">no rule matches</text>
+  <rect x="30" y="268" width="580" height="128" rx="8" ry="8" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="320" y="294" text-anchor="middle" font-size="15" fill="#1e293b" font-weight="700">Denied</text>
+  <text x="320" y="318" text-anchor="middle" font-size="13" fill="#475569">guard.sh prints one JSON object: permissionDecision "deny", and the reason</text>
+  <text x="320" y="337" text-anchor="middle" font-size="13" fill="#475569">exit status 0, and one line in build/hooks-denied.log</text>
+  <text x="320" y="356" text-anchor="middle" font-size="13" fill="#475569">a client that obeys the denial does not run the call;</text>
+  <text x="320" y="375" text-anchor="middle" font-size="13" fill="#475569">the agent reads the reason and reports it</text>
+  <rect x="630" y="268" width="580" height="128" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="920" y="294" text-anchor="middle" font-size="15" fill="#1e293b" font-weight="700">Allowed</text>
+  <text x="920" y="318" text-anchor="middle" font-size="13" fill="#475569">guard.sh prints nothing, and the call runs</text>
+  <text x="920" y="337" text-anchor="middle" font-size="13" fill="#475569">every call it saw is one line in build/hooks.log</text>
+  <text x="920" y="356" text-anchor="middle" font-size="13" fill="#475569">audit.sh adds the other events: prompt submitted,</text>
+  <text x="920" y="375" text-anchor="middle" font-size="13" fill="#475569">after a tool, error</text>
+
+  <!-- tests -->
+  <rect x="30" y="428" width="1180" height="150" rx="12" ry="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="620" y="456" text-anchor="middle" font-size="15" fill="#1e293b" font-weight="700">Two tests, because a hook that is not obeyed protects nothing</text>
+  <rect x="50" y="472" width="560" height="90" rx="8" ry="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="330" y="498" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">bash scripts/hooks-selftest.sh</text>
+  <text x="330" y="520" text-anchor="middle" font-size="13" fill="#475569">known calls piped through the guard on this machine;</text>
+  <text x="330" y="539" text-anchor="middle" font-size="13" fill="#475569">last lines: HOOK SELFTEST: all PASS, and the milliseconds per call</text>
+  <rect x="630" y="472" width="560" height="90" rx="8" ry="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="910" y="498" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">bash scripts/hook-verdict.sh</text>
+  <text x="910" y="520" text-anchor="middle" font-size="13" fill="#475569">three probe lines in the chat, then what this plugin version did:</text>
+  <text x="910" y="539" text-anchor="middle" font-size="13" fill="#475569">HOOK IN IDE and FILE EDITS, each PASS or FAIL, and EVENTS</text>
+  <text x="620" y="612" text-anchor="middle" font-size="14" fill="#1e293b" font-style="italic">The agent files state the same rules. The hook is the second line: it does not depend on the model following them.</text>
+  <text x="620" y="636" text-anchor="middle" font-size="13" fill="#475569">It is a net for an agent's mistakes, not a sandbox: a command inside a script file, or one built from variables, is not seen.</text>
+</svg>

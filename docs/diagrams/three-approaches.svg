@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="690" viewBox="0 0 1240 690" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#dc2626"/></marker>
+  </defs>
+  <rect width="1240" height="690" fill="#ffffff"/>
+  <text x="620" y="40" text-anchor="middle" font-size="19" fill="#0f172a" font-weight="700">The same maintenance task, three ways</text>
+  <rect x="230" y="66" width="321" height="48" rx="8" ry="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="390.5" y="96" text-anchor="middle" font-size="15" fill="#1e293b" font-weight="700">A prompt in the chat, no pack</text>
+  <rect x="557" y="66" width="321" height="48" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="717.5" y="96" text-anchor="middle" font-size="15" fill="#1e293b" font-weight="700">OpenRewrite alone</text>
+  <rect x="884" y="66" width="321" height="48" rx="8" ry="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="1044.5" y="96" text-anchor="middle" font-size="15" fill="#1e293b" font-weight="700">The pack: recipes, scripts, model, you</text>
+  <text x="34" y="146" font-size="14" fill="#1e293b" font-weight="700">Facts about your build</text>
+  <rect x="230" y="120" width="321" height="54" rx="6" ry="6" fill="#fee2e2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="242" y="142" font-size="13" fill="#1e293b">recalled by the model, or read from raw</text>
+  <text x="242" y="160" font-size="13" fill="#1e293b">build output; a version can be a guess</text>
+  <rect x="557" y="120" width="321" height="54" rx="6" ry="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="569" y="142" font-size="13" fill="#1e293b">exact where a search recipe exists; the</text>
+  <text x="569" y="160" font-size="13" fill="#1e293b">vulnerability check needs a subscription</text>
+  <rect x="884" y="120" width="321" height="54" rx="6" ry="6" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+  <text x="896" y="142" font-size="13" fill="#1e293b">scripts print each fact with its file and</text>
+  <text x="896" y="160" font-size="13" fill="#1e293b">line; "assume" is not allowed in the facts</text>
+  <text x="34" y="206" font-size="14" fill="#1e293b" font-weight="700">Mechanical change</text>
+  <rect x="230" y="180" width="321" height="54" rx="6" ry="6" fill="#fee2e2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="242" y="202" font-size="13" fill="#1e293b">typed by the model, file by file;</text>
+  <text x="242" y="220" font-size="13" fill="#1e293b">can differ from run to run</text>
+  <rect x="557" y="180" width="321" height="54" rx="6" ry="6" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+  <text x="569" y="202" font-size="13" fill="#1e293b">its strength: the same edit in every</text>
+  <text x="569" y="220" font-size="13" fill="#1e293b">file and in every repository</text>
+  <rect x="884" y="180" width="321" height="54" rx="6" ry="6" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+  <text x="896" y="202" font-size="13" fill="#1e293b">the same recipes, as a dry run first,</text>
+  <text x="896" y="220" font-size="13" fill="#1e293b">then applied inside one module</text>
+  <text x="34" y="266" font-size="14" fill="#1e293b" font-weight="700">What no recipe covers</text>
+  <rect x="230" y="240" width="321" height="54" rx="6" ry="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="242" y="262" font-size="13" fill="#1e293b">the model can do it, but nothing checks</text>
+  <text x="242" y="280" font-size="13" fill="#1e293b">it: a wrong fix looks like a right one</text>
+  <rect x="557" y="240" width="321" height="54" rx="6" ry="6" fill="#fee2e2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="569" y="262" font-size="13" fill="#1e293b">left to you: errors after the recipe, the</text>
+  <text x="569" y="280" font-size="13" fill="#1e293b">fix for a CVE, new tests, log quality</text>
+  <rect x="884" y="240" width="321" height="54" rx="6" ry="6" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+  <text x="896" y="262" font-size="13" fill="#1e293b">the model fixes it one cause at a time,</text>
+  <text x="896" y="280" font-size="13" fill="#1e293b">with a check command after each</text>
+  <text x="34" y="326" font-size="14" fill="#1e293b" font-weight="700">Proof that it worked</text>
+  <rect x="230" y="300" width="321" height="54" rx="6" ry="6" fill="#fee2e2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="242" y="322" font-size="13" fill="#1e293b">a sentence in the chat,</text>
+  <text x="242" y="340" font-size="13" fill="#1e293b">such as "the tests pass"</text>
+  <rect x="557" y="300" width="321" height="54" rx="6" ry="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="569" y="322" font-size="13" fill="#1e293b">a patch; whether it compiles and</text>
+  <text x="569" y="340" font-size="13" fill="#1e293b">passes the tests is your next step</text>
+  <rect x="884" y="300" width="321" height="54" rx="6" ry="6" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+  <text x="896" y="322" font-size="13" fill="#1e293b">one command per step; its result line</text>
+  <text x="896" y="340" font-size="13" fill="#1e293b">is recorded next to the step</text>
+  <text x="34" y="386" font-size="14" fill="#1e293b" font-weight="700">Rules such as "no commit"</text>
+  <rect x="230" y="360" width="321" height="54" rx="6" ry="6" fill="#fee2e2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="242" y="382" font-size="13" fill="#1e293b">requests in the prompt,</text>
+  <text x="242" y="400" font-size="13" fill="#1e293b">which the model may or may not follow</text>
+  <rect x="557" y="360" width="321" height="54" rx="6" ry="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="569" y="382" font-size="13" fill="#1e293b">not its subject:</text>
+  <text x="569" y="400" font-size="13" fill="#1e293b">it only edits files</text>
+  <rect x="884" y="360" width="321" height="54" rx="6" ry="6" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+  <text x="896" y="382" font-size="13" fill="#1e293b">a hook outside the model denies the</text>
+  <text x="896" y="400" font-size="13" fill="#1e293b">call; team rules live in one file</text>
+  <text x="34" y="446" font-size="14" fill="#1e293b" font-weight="700">Decisions</text>
+  <rect x="230" y="420" width="321" height="54" rx="6" ry="6" fill="#fee2e2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="242" y="451" font-size="13" fill="#1e293b">taken silently by the model</text>
+  <rect x="557" y="420" width="321" height="54" rx="6" ry="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="569" y="451" font-size="13" fill="#1e293b">taken by whoever picks the recipe</text>
+  <rect x="884" y="420" width="321" height="54" rx="6" ry="6" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+  <text x="896" y="442" font-size="13" fill="#1e293b">asked as numbered questions and</text>
+  <text x="896" y="460" font-size="13" fill="#1e293b">recorded with who decided</text>
+  <text x="34" y="506" font-size="14" fill="#1e293b" font-weight="700">A task longer than one chat</text>
+  <rect x="230" y="480" width="321" height="54" rx="6" ry="6" fill="#fee2e2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="242" y="511" font-size="13" fill="#1e293b">paste the history into a new chat</text>
+  <rect x="557" y="480" width="321" height="54" rx="6" ry="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="569" y="511" font-size="13" fill="#1e293b">run the recipe again</text>
+  <rect x="884" y="480" width="321" height="54" rx="6" ry="6" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+  <text x="896" y="502" font-size="13" fill="#1e293b">/resume continues from four small</text>
+  <text x="896" y="520" font-size="13" fill="#1e293b">files, also on another model</text>
+  <text x="34" y="566" font-size="14" fill="#1e293b" font-weight="700">Cost in tokens</text>
+  <rect x="230" y="540" width="321" height="54" rx="6" ry="6" fill="#fee2e2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="242" y="562" font-size="13" fill="#1e293b">the model reads everything,</text>
+  <text x="242" y="580" font-size="13" fill="#1e293b">and again on every turn</text>
+  <rect x="557" y="540" width="321" height="54" rx="6" ry="6" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+  <text x="569" y="571" font-size="13" fill="#1e293b">none: no model is involved</text>
+  <rect x="884" y="540" width="321" height="54" rx="6" ry="6" fill="#dcfce7" stroke="#86efac" stroke-width="1"/>
+  <text x="896" y="562" font-size="13" fill="#1e293b">the model reads summaries;</text>
+  <text x="896" y="580" font-size="13" fill="#1e293b">recipes and scripts cost no tokens</text>
+  <rect x="521" y="612" width="11" height="11" rx="2" ry="2" fill="#fee2e2" stroke="#fca5a5" stroke-width="1.2"/>
+  <text x="537" y="622" font-size="13" fill="#475569">weak</text>
+  <rect x="593" y="612" width="11" height="11" rx="2" ry="2" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="609" y="622" font-size="13" fill="#475569">partly</text>
+  <rect x="667" y="612" width="11" height="11" rx="2" ry="2" fill="#dcfce7" stroke="#86efac" stroke-width="1.2"/>
+  <text x="683" y="622" font-size="13" fill="#475569">strong</text>
+  <text x="620" y="648" text-anchor="middle" font-size="14" fill="#1e293b" font-style="italic">The pack does not replace OpenRewrite. It runs it for the mechanical part and adds what a recipe cannot do: facts, judgement, proof, rules and a record.</text>
+</svg>

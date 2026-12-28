@@ -33,6 +33,7 @@ Goal: every finding ends as FIXED (verified), NOT APPLICABLE (justified), or BLO
 - If the flow fails, or one artifact needs more detail than its row, read `docs/CVE-MANUAL-STEPS.md` and run the single steps from there.
 - Findings the scanner marked not applicable go straight to the exceptions list with the scanner's reasoning; they are not fixed first.
 - A row already fixed in the build is a stale scan: confirm with `scripts/dep-path.sh <g:a>` and close it without an edit.
+- A `STOP:` line or a verdict `cannot be judged` is neither fixed nor open: the build gave no whole dependency tree, or asks for a version it cannot get. The cause is under the `DEPTREE` line, and the output names the one online run that fetches a missing version, which the user starts. Then the flow again.
 - Group by the artifact that has to move; several CVEs usually collapse into one bump. Order: CRITICAL and HIGH first, then "one bump fixes many".
 - The `delta: policy` column applies the team's `- cve-delta` line in `.github/AGENT-RULES.md` to the size of the hop each fix needs:
   - `apply` goes into the plan; `ask` is a G1 question.

@@ -15,6 +15,11 @@
 set -uo pipefail
 source "$(dirname "$0")/lib.sh"; detect_build_tool
 MODULE="${1:?module required}"; PATTERN="${2:-}"; MAX="${3:-40}"
+# ERRF: what the build tool wrote, read only when no test ran, because then the reason is there and nowhere else.
+# MARK: an empty file as old as the start of this call; a report that is not newer was written by an earlier run.
+#       It lies beside the reports, in the build directory, so that both times come from the same clock.
+ERRF=$(mktemp 2>/dev/null || echo "${TMPDIR:-/tmp}/agent-tests-$$.txt"); MARK="$BUILD_DIR/agent-test-start-$$"
+mkdir -p "$BUILD_DIR" 2>/dev/null; : > "$MARK"; trap 'rm -f "$ERRF" "$MARK"' EXIT
 
 RDIRS=(); COVREPS=()
 if [ "$BUILD" = gradle ]; then
@@ -24,7 +29,7 @@ if [ "$BUILD" = gradle ]; then
   ARGS=("-Pagent.test.it=$WITH_IT"); [ -n "$PATTERN" ] && ARGS+=("-Pagent.test.pattern=*${PATTERN#\*}")
   [ "${AGENT_TEST_COVERAGE:-0}" = 1 ] && ARGS+=("-Pagent.test.coverage=true")
   # shellcheck disable=SC2086
-  INFO=$($BW -q $OFFLINE --console=plain --continue $GRADLE_FLAGS -I "$(dirname "$0")/test-init.gradle" "${P}:agentTest" "${ARGS[@]}" 2>/dev/null)
+  INFO=$($BW -q $OFFLINE --console=plain --continue $GRADLE_FLAGS -I "$(dirname "$0")/test-init.gradle" "${P}:agentTest" "${ARGS[@]}" 2>"$ERRF")
   STATUS=$?
   # "AGENT-TEST-RESULTS <dir>": the JUnit XML directory of each test task that was asked for
   while IFS= read -r line; do
@@ -39,12 +44,18 @@ else
   TESTARG=""
   [ -n "$PATTERN" ] && TESTARG="-Dtest=$PATTERN -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=$PATTERN -Dfailsafe.failIfNoSpecifiedTests=false"
   # shellcheck disable=SC2086
-  $BW -q -B $OFFLINE -pl "$MODULE" -am -DtrimStackTrace=true -Dsurefire.printSummary=false $TESTARG verify >/dev/null 2>&1
+  $BW -q -B $OFFLINE -pl "$MODULE" -am -DtrimStackTrace=true -Dsurefire.printSummary=false $TESTARG verify >"$ERRF" 2>&1
   STATUS=$?
   [ -d "$MODULE" ] && RDIRS+=("$MODULE")
   [ "${AGENT_TEST_COVERAGE:-0}" = 1 ] && COVREPS+=("$MODULE/target/site/jacoco/jacoco.xml")
   FIND_EXPR=(-path '*/target/*-reports/TEST-*.xml')
 fi
+
+# A failed build that wrote no report in this call ran no test. The reports on disk are then those of an earlier run,
+# and their numbers must not be printed as the result of this one.
+STALE=0
+if [ "$STATUS" -ne 0 ] && [ -f "$MARK" ] && [ ${#RDIRS[@]} -gt 0 ] && [ -n "$(find "${RDIRS[@]}" "${FIND_EXPR[@]}" 2>/dev/null | head -n 1)" ] \
+   && [ -z "$(find "${RDIRS[@]}" "${FIND_EXPR[@]}" -newer "$MARK" 2>/dev/null | head -n 1)" ]; then STALE=1; RDIRS=(); fi
 
 # One pass over all report files (the list arrives on stdin, so paths may contain spaces and the count has no limit).
 # Per file: the first tests=, failures=, errors= and skipped= attribute, as written on the <testsuite> element.
@@ -84,7 +95,21 @@ if [ "$NFILES" -eq 0 ]; then
   if [ "$BUILD" = gradle ] && [ -n "$PATTERN" ] && [ "$STATUS" -eq 0 ]; then
     echo "TESTS $MODULE [$PATTERN] [$BUILD]$FLAGS_NOTE: NO TEST MATCHED the pattern (exit 1). Check the class name; nothing ran."; exit 1
   fi
-  echo "NO TEST REPORTS FOUND for $MODULE [$BUILD] (build exit $STATUS) although test sources exist. Run scripts/compile-errors.sh $MODULE first."
+  # The tests did not start. A dependency of the test run that is not in the offline cache is not a compile error:
+  # scripts/compile-errors.sh would answer "COMPILE OK", so the reason the build tool gave is printed here.
+  CAUSE=$(tr -d '\r' < "$ERRF" 2>/dev/null | grep -E 'Could not resolve|Could not find|No cached version|Failed to execute goal|Non-resolvable|What went wrong' -A1 | grep -v '^--$' | awk '!seen[$0]++' | head -n 8 | cut -c1-500)
+  HEAD="NO TEST REPORTS FOUND for $MODULE [$BUILD] (build exit $STATUS) although test sources exist."
+  [ $STALE -eq 1 ] && HEAD="NO TEST REPORTS FOUND for $MODULE [$BUILD] from this run (build exit $STATUS): no test ran, and the reports on disk are those of an earlier run."
+  case "$CAUSE" in
+    *"No cached version"*|*"offline mode"*)
+      echo "$HEAD The tests did not start: not everything they need is in the offline cache."
+      printf '%s\n' "$CAUSE"
+      echo "--- One online run fetches it, and the user starts it: $(online_cmd "${ONLINE_HINT:-scripts/test-summary.sh $MODULE${PATTERN:+ '$PATTERN'}}")";;
+    *)
+      echo "$HEAD Run scripts/compile-errors.sh $MODULE first."
+      [ -n "$CAUSE" ] && printf '%s\n' "$CAUSE"
+      ADVICE=$(crlf_advice "$(head -n 40 "$ERRF" 2>/dev/null)") && echo "--- $ADVICE";;
+  esac
   exit 1
 fi
 

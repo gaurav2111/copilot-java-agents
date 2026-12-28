@@ -137,7 +137,7 @@ Runs:
 scripts/cve-flow.sh xray-report.json --module order-service --min-severity HIGH
 scripts/cve-flow.sh xray-report.json --module order-service --min-severity HIGH --delta patch=apply,minor=apply,major=ask   # policy override for one run
 scripts/cve-flow.sh xray-report.json --module order-service --min-severity HIGH --refresh     # read the repository again, not the cache
-scripts/checkpoint.sh order-service --no-tests --dep <group:artifact>:<fixed version>         # after each change: compiles, and fails when another version is resolved
+scripts/checkpoint.sh order-service --no-tests --dep <group:artifact>:<fixed version>         # after each change: compiles, and fails when another version is resolved or the new one cannot be fetched
 scripts/checkpoint.sh . --dep <group:artifact>:<fixed version>                                # once at the end: the whole build with its tests
 bash -c "scripts/dep-tree.sh; java scripts/CveTriage.java findings.csv build/deptree.txt"     # proof per finding
 java scripts/XrayToFindings.java after.json --diff before.json     # closes the loop on the next export
@@ -296,7 +296,7 @@ A build file newer than the setup report does not stop a resume: the task itself
 
 | Script | What it prints | Typical call |
 |---|---|---|
-| `scripts/setup-check.sh` | SETUP-REPORT.md: prerequisites, every script against this repo | `scripts/setup-check.sh` |
+| `scripts/setup-check.sh` | SETUP-REPORT.md: prerequisites, the core scripts against this repo | `scripts/setup-check.sh` |
 | `scripts/preflight.sh` | start of a run in one call: setup verdict, unfinished tasks, team rules, build facts; `--task` creates the working folder, `--resume` and `--report` print a task's files | `scripts/preflight.sh order-service --task fix-logs-order-service` |
 | `scripts/checkpoint.sh` | a commit point in one call: `CHECK` lines for compile, tests, and on request coverage, lint, resolved versions, log audit, test matrix, then the changed files and `CHECKPOINT: PASS` or `FAIL` | `scripts/checkpoint.sh order-service --tests OrderServiceTest` |
 | `scripts/compile-errors.sh` | distinct compiler errors only | `scripts/compile-errors.sh order-service` |
@@ -325,7 +325,7 @@ Environment switches:
 
 | Variable | Effect |
 |---|---|
-| `BUILD_OFFLINE=` (empty) | one online build when a dependency is not cached: `bash -c "BUILD_OFFLINE= scripts/compile-errors.sh"`, a form that works in PowerShell, cmd and bash |
+| `BUILD_OFFLINE=` (empty) | one online run when a version is not cached, for example `bash -c "BUILD_OFFLINE= scripts/dep-tree.sh"`, a form that works in PowerShell, cmd and bash; a script that fails for that reason prints its own online call |
 | `BUILD_TOOL=maven` | force Maven when both build files exist |
 | `AGENT_GRADLE_FLAGS` | extra Gradle flags for the compile and test invocations, for example `--configuration-cache --parallel`; empty by default |
 | `REPO_URL`, `REPO_USER`, `REPO_TOKEN` | the artifact repository BomFix reads, behind a mirror |
