@@ -2,7 +2,7 @@
 # Shared build-tool detection. Source this; do not run it.
 #   source "$(dirname "$0")/lib.sh"
 # Sets: BUILD (gradle|maven), BW (wrapper command), OFFLINE flag; helpers: gradle_path, gradle_dir, gradle_projects,
-# maven_pl, maven_nopom, build_cause, online_cmd, crlf_advice.
+# maven_pl, maven_nopom, build_cause, is_version, online_cmd, crlf_advice.
 # Gradle is the default when both are present. Override with BUILD_TOOL=maven|gradle.
 #
 # AGENT_GRADLE_FLAGS (optional, Gradle only): extra flags for the compile and test invocations, the two calls an agent
@@ -49,6 +49,18 @@ maven_pl() { local m="${1:-}"; [ -n "$m" ] && echo "-pl $m -am" || echo ""; }
 gradle_projects() {
   # shellcheck disable=SC2086
   $BW -q $OFFLINE projects 2>/dev/null | grep -oE "Project '(:[^']+)'" | sed -E "s/Project '(.*)'/\1/" | sort -u
+}
+
+# is_version <x> <y>: in "x:y", is y a version, so that x is an artifact and its group is missing? True for
+# "snakeyaml:1.30", "json:20231013" and "guava:30-jre", not for "org.webjars:3d-force-graph": a group has a dot.
+is_version() {
+  case "$2" in
+    "") return 0;;
+    [0-9]*.*) return 0;;
+    [0-9]*[!0-9]*) case "$1" in *.*) return 1;; esac; return 0;;
+    [0-9]*) return 0;;
+  esac
+  return 1
 }
 
 # online_cmd <script and its arguments>: the same call with downloads allowed, as the user types it. The configuration

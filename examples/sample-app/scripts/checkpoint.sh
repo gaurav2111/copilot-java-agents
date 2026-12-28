@@ -263,8 +263,18 @@ i=0
 while [ $i -lt $NDEPS ]; do
   GA="${DEPS[$i]}"; i=$((i + 1))
   # group:artifact:version -> the version every module must resolve
-  WANT=""; case "$GA" in *:*:*) WANT="${GA##*:}"; GA="${GA%:*}";; esac
-  OUT=$(bash scripts/dep-path.sh "$GA" ${MARG:+"$MARG"} 2>&1)
+  ASKED="$GA"; WANT=""; case "$GA" in *:*:*) WANT="${GA##*:}"; GA="${GA%:*}"; [ -n "$WANT" ] || GA="";; esac
+  # "snakeyaml", "snakeyaml:2.0" or "guava:30-jre" (an artifact and a version), an empty part or a wildcard find nothing, or
+  # something else, and "not found" would pass: only a full name proves anything.
+  FULL=0
+  case "$GA" in
+    ""|:*|*:|*:*:*|*[!A-Za-z0-9_.:-]*) ;;
+    *:*) if [ -n "$WANT" ] || ! is_version "${GA%%:*}" "${GA#*:}"; then FULL=1; fi;;
+  esac
+  if [ $FULL -eq 0 ]; then
+    fail "dep $ASKED"; echo "CHECK dep $ASKED: not checked, this check needs the full name: <group>:<artifact>[:<version>]"; continue
+  fi
+  OUT=$(bash scripts/dep-path.sh "$ASKED" ${MARG:+"$MARG"} 2>&1)
   RES=$(printf '%s\n' "$OUT" | awk -v want="$WANT" -v ga="$GA" '
     function add(m, v,   k) { k = m SUBSEP v; if (k in seen) return; seen[k] = 1; if (!(v in cnt)) order[++nv] = v; cnt[v]++; mods[v] = mods[v] (mods[v] == "" ? "" : " ") m }
     { sub(/\r$/, "") }

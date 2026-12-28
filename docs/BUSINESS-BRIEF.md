@@ -200,13 +200,13 @@ How to read these figures:
   then does that part by hand. Since August 2026 new OpenRewrite releases are published in the vendor's own repository
   and no longer on Maven Central, so the team that runs the artifact mirror has one repository to add. Until then the
   pack uses the last versions that are on Maven Central.
-- **Setup.** A copy of two folders and one file into a repository, and one check script. Plan under an hour for the
+- **Setup.** A copy of two folders and one file into a repository, and one check script. Plan about an hour for the
   checks of the scripts and of the plugin, and an hour to an hour and a half for one short run of every agent. These
   are planned times from the checklist, not measured ones.
 
 ## 10. Limits
 
-- Two of the Copilot features the pack uses, command files and the guard, are previews in the IntelliJ plugin before
+- Two of the Copilot features the pack relies on, command files and the guard, are previews in the IntelliJ plugin before
   version 1.10.0 and generally available from it. A managed Copilot account gets preview features only when an
   administrator has switched them on.
 - Whether a given plugin version obeys the guard's denial has to be tested once per version. The pack ships that test.

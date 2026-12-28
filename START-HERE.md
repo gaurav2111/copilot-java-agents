@@ -179,7 +179,7 @@ Only the first three go into your project.
 
 | Path | What it is |
 |---|---|
-| `.github/` | What Copilot reads: 7 agents, 17 commands, conventions, your team's rules, the guard |
+| `.github/` | What Copilot reads: 7 agents, 17 commands, a skill on trial, conventions, your team's rules, the guard |
 | `scripts/` | 22 small tools that the agents run, and you can too |
 | `rewrite.yml` | Bundles of automatic code changes for OpenRewrite |
 | `examples/` | The sample project, and Java templates for integration tests |

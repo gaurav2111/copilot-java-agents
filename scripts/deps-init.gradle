@@ -4,7 +4,8 @@
 //   ./gradlew --offline -q --max-workers=1 -I scripts/deps-init.gradle agentDepInsight -Pagent.dep=org.yaml:snakeyaml
 // --max-workers=1: the insight reports of all projects go to one output and must not be written at the same time.
 // agentDepInsight frames each project's report for scripts/dep-path.sh: "AGENT-PROJECT <path>" before it,
-// "AGENT-UNRESOLVED <n> <first three>" when entries of the classpath cannot be resolved, "AGENT-PROJECT-END <path>" after it.
+// "AGENT-UNRESOLVED <n> <first three>" when entries of the classpath cannot be resolved, "AGENT-DECLARED <name>" for each
+// entry the project itself declares ("files" for jars that are added as files), "AGENT-PROJECT-END <path>" after it.
 // Project properties: agent.conf (default runtimeClasspath), agent.deps.dir (tree files, relative to the root,
 //                     default build/agent-deptree), agent.dep (group:artifact for the insight report; Gradle matches it
 //                     as a part of the name, so the report can also hold other artifacts).
@@ -29,6 +30,21 @@ class AgentReport {
         }
         if (!bad.isEmpty()) println "AGENT-UNRESOLVED ${bad.size()} ${bad.take(3).join(', ')}"
     }
+    // What the build file declares for this classpath: dependencies, platforms, constraints. The resolved graph does not
+    // tell: a lock file, for one, adds a constraint for every locked module, and those look the same there.
+    static List<String> declared(conf, all, String path) {
+        def names = entries(conf)
+        // The module on its own classpath (its test fixtures, or a test suite): what its variants declare counts as well.
+        if (names.contains('project ' + path)) all.findAll { it.canBeConsumed }.each { names.addAll(entries(it)) }
+        return names.unique()
+    }
+    static List<String> entries(conf) { conf.allDependencies.collect { entryName(it) } + conf.allDependencyConstraints.collect { entryName(it) } }
+    static String entryName(d) {
+        if (d instanceof org.gradle.api.artifacts.FileCollectionDependency) return 'files'
+        def p = d instanceof org.gradle.api.artifacts.ProjectDependency ? d : d.hasProperty('projectDependency') ? d.projectDependency : null
+        return p != null ? 'project ' + (p.hasProperty('path') ? p.path : p.dependencyProject.path) : "${d.group ?: ''}:${d.name}".toString()
+    }
+    static void printDeclared(names) { names.each { println "AGENT-DECLARED ${it}" } }
 }
 
 allprojects { p ->
@@ -65,8 +81,9 @@ allprojects { p ->
             // the configuration cache. An older Gradle has no such provider; there the action reads the result itself.
             def root = null
             try { root = conf.incoming.resolutionResult.rootComponent } catch (MissingPropertyException ignored) { }
-            if (root != null) doFirst { println "AGENT-PROJECT ${projectPath}"; AgentReport.unresolved(root.get()) }
-            else doFirst { println "AGENT-PROJECT ${projectPath}"; AgentReport.unresolved(conf.incoming.resolutionResult.root) }
+            def own = p.provider { AgentReport.declared(conf, p.configurations, projectPath) }
+            if (root != null) doFirst { println "AGENT-PROJECT ${projectPath}"; AgentReport.unresolved(root.get()); AgentReport.printDeclared(own.get()) }
+            else doFirst { println "AGENT-PROJECT ${projectPath}"; AgentReport.unresolved(conf.incoming.resolutionResult.root); AgentReport.printDeclared(own.get()) }
             // Printed only when the report ran to its end: a project that started and did not end has no report.
             doLast { println "AGENT-PROJECT-END ${projectPath}" }
         }

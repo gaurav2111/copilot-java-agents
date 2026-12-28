@@ -18,6 +18,7 @@ import org.w3c.dom.*;
  *   --module runs dependencyInsight for that project to learn the version the build actually resolves (Gradle); the version
  *   counts as unknown when that classpath holds an entry the build cannot get, because the entry could change it;
  *   --resolved passes it by hand (Maven, or when you already ran dep-path.sh). With neither, only the BOM is examined.
+ *   <fixedVersion> 0: no particular version is wanted. It only says which BOM manages the artifact and gives no verdict.
  *   --via <parentG:parentA:parentV>: the artifact is TRANSITIVE, pulled in by that direct dependency. Instead of BOMs, walk
  *   newer versions of the parent and report the first one that ships the artifact at or above the fix (depth 2 through
  *   the parent's own dependencies, versions resolved through its POM hierarchy). That is the aligned fix; a constraint
@@ -97,17 +98,18 @@ public class BomFix {
         for (int i = 2; i < args.length; i++) switch (args[i]) { case "--refresh": refresh = true; break; case "--smallest-hop": smallestHop = true; break; case "--bom": boms.add(args[++i]); break; case "--repo": repo = args[++i]; System.setProperty("bomfix.repoArg", "1"); break; case "--max": max = Integer.parseInt(args[++i]); break; case "--insecure": insecure(); break; case "--module": module = args[++i]; break; case "--resolved": resolved = args[++i]; break; case "--via": via = args[++i]; break; }
         String[] insight = module != null && resolved == null ? resolvedFromGradle(module, ga[0], ga[1]) : new String[]{resolved, ""};
         resolved = insight[0]; String reasons = insight[1];
+        boolean originOnly = "0".equals(fix);     // every version is "at or above" 0: a verdict would clear a vulnerable one
         if (resolved != null) {
             int cmp = compareVersions(resolved, fix);
             System.out.printf("RESOLVED in the build%s: %s %s%s%n", module != null ? " (" + module + ", runtimeClasspath)" : "", ga[1], resolved, reasons.isEmpty() ? "" : "  [" + reasons + "]");
-            if (cmp >= 0) System.out.println("  VERDICT: already at or above the fix in the build. The scanner report is stale or from another build or module: rebuild, rescan, and compare with XrayToFindings --diff. No build change needed.");
+            if (cmp >= 0 && !originOnly) System.out.println("  VERDICT: already at or above the fix in the build. The scanner report is stale or from another build or module: rebuild, rescan, and compare with XrayToFindings --diff. No build change needed.");
         } else if (module == null) System.out.println("RESOLVED in the build: unknown (pass --module <project> or --resolved <version>; without it the verdict below is about the BOM only)");
         else System.out.println("RESOLVED in the build (" + module + ", runtimeClasspath): unknown, " + reasons + ". The verdict below is about the BOM only.");
         repo = repo.replaceAll("/+$", "");
         if (via != null) { parentMode(via, ga, fix, resolved, max, smallestHop); finish(); return; }
         if (boms.isEmpty()) boms = detectBoms();
-        if (boms.isEmpty()) { System.out.println("BOMFIX: no BOM or platform declared in this build; " + args[0] + " is not managed, bump it directly to " + fix + "."); return; }
-        System.out.printf("BOMFIX %s -> at least %s   repository %s%s%n", args[0], fix, repo, System.getenv("REPO_URL") == null && System.getProperty("bomfix.repoArg") == null ? "  (default; set REPO_URL to your mirror)" : "");
+        if (boms.isEmpty()) { System.out.println("BOMFIX: no BOM or platform declared in this build; " + args[0] + " is not managed" + (originOnly ? "." : ", bump it directly to " + fix + ".")); return; }
+        System.out.printf("BOMFIX %s %s   repository %s%s%n", args[0], originOnly ? "-> which BOM manages it" : "-> at least " + fix, repo, System.getenv("REPO_URL") == null && System.getProperty("bomfix.repoArg") == null ? "  (default; set REPO_URL to your mirror)" : "");
         for (String bom : boms) {
             String[] b = bom.split(":"); if (b.length < 3) { System.out.println("  skip " + bom + " (no version)"); continue; }
             String current = b[2];
@@ -122,6 +124,10 @@ public class BomFix {
                 String managedNow = managedVersion(b[0], b[1], current, ga[0], ga[1], 0);
                 System.out.printf("  BOM %s:%s %s manages %s: %s%n", b[0], b[1], current, ga[1], managedNow == null ? "not managed by this BOM (searched its dependencyManagement, parent and imported BOMs two levels deep)" : managedNow);
                 if (managedNow == null) continue;
+                if (originOnly) {
+                    if (resolved != null) System.out.println(managedNow.equals(resolved) ? "    this is the version in use" : "    the build uses " + resolved + ": this BOM does not set it");
+                    continue;
+                }
                 if (compareVersions(managedNow, fix) >= 0) {
                     if (resolved != null && compareVersions(resolved, fix) < 0)
                         System.out.printf("    VERDICT: the BOM already manages %s but the build resolves %s. Something overrides the BOM: a version property (%s), a dependencyManagement entry, a constraint, a force, a version written on the dependency, or a BOM imported after this one. Find it: scripts/dep-path.sh %s:%s <module> (selection reason and 'Version catalog / constraints' section). Bumping the BOM will change nothing.%n", managedNow, resolved, Optional.ofNullable(propertyFor(b[0], b[1], current, ga[0], ga[1])).orElse("?"), ga[0], ga[1]);

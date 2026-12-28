@@ -7,7 +7,8 @@ Drop-in `.github/` customisation for GitHub Copilot (IntelliJ / VS Code / coding
 upgrades, framework upgrades and migrations, vulnerability fixes, test coverage work, and documentation. **Gradle is the
 default**; the same scripts and agents work on Maven repositories (the scripts detect `pom.xml`). Built around two ideas:
 
-1. **Layered loading.** Only `copilot-instructions.md` is sent on every request. Everything else loads on demand:
+1. **Layered loading.** Only `copilot-instructions.md` is sent in full on every request. Where the plugin loads skills,
+   the name and the description of the one skill go with it, about 440 characters. Everything else loads on demand:
    path-scoped instructions when matching files are touched, an agent when you pick it, a prompt when you run it.
 2. **Deterministic first, LLM second.** OpenRewrite recipes and small scripts do the bulk mechanical work; the model
    only reads summaries and fixes residue. This is where most of the token saving comes from.
@@ -32,6 +33,7 @@ default**; the same scripts and agents work on Maven repositories (the scripts d
     docs-writer.agent.md       diagrams (Mermaid), READMEs, API reference, runbooks, Javadoc, ADRs
     log-engineer.agent.md      /add-logs: missing boundary and event logs; /fix-logs: noise, levels, PII, message refactor, config
   prompts/                     slash commands that name the agent and carry per-run inputs
+  skills/dependency-origin/    SKILL.md, on trial: where a library and its version come from; Copilot may load it by itself
   hooks/
     hooks.json + guard.sh      preToolUse: denies git commands that change the repository, installs/downloads, publish/deploy,
                                recursive deletes of the project or outside it, infra; audit.sh logs the other events
@@ -51,7 +53,7 @@ scripts/
   lib.sh                       build-tool detection (Gradle default, Maven fallback), shared helpers
   compile-errors.sh            compile -> distinct errors only, capped, for every module that fails in one call
   test-summary.sh              run tests -> counts + failing test names from JUnit XML (one Gradle invocation, test-init.gradle)
-  dep-path.sh                  how one artifact reaches each project, and MANAGED BY: the mechanism and BOM that decide its version
+  dep-path.sh                  how one artifact (a part of its name will do) reaches each project, and MANAGED BY: the mechanism and BOM that decide its version
   dep-tree.sh                  dump every project's runtime tree into one file for CveTriage (one Gradle invocation for all projects)
   deps-init.gradle             init script behind dep-tree.sh and dep-path.sh: dependency reports for every project in one invocation
   test-init.gradle             init script behind test-summary.sh: the test tasks of one project, with a pattern, in one invocation
@@ -104,6 +106,7 @@ carries only what it needs, and so that rules live in one place each.
 | `.github/instructions/*.instructions.md` | when the agent touches a file matching the `applyTo` glob | Conventions for one kind of file: production Java, tests, build files, documentation, logging configuration | Nothing to do; they load themselves. Add one when a folder has rules of its own (for example `applyTo: "**/kafka/**"`). |
 | `.github/agents/*.agent.md` | when you pick the agent in the agent picker of the chat, or a prompt selects it | The workflow for one kind of task: phases, stop points, which script or recipe to run, guardrails, report | Pick it from the agent picker. A prompt names its agent, but whether the JetBrains plugin switches to it by itself depends on the plugin version (`scripts/plugin-probe.sh` tells); until you know, pick the agent first. One task per chat. |
 | `.github/prompts/*.prompt.md` | when you type `/name` in the chat | A reusable one-line start for a task: it names the agent and carries the inputs | Type `/upgrade-java order-service \| 21` or `/fix-cves findings.csv \| all \| HIGH`. Type `/` alone to see the list. |
+| `.github/skills/<name>/SKILL.md` | when the model finds that a question fits the description of the skill, or when you pick it after `/` | Optional help that nothing depends on. There is one, on trial: `dependency-origin` explains where a library and its version come from | Ask "Where does the version of snakeyaml come from?". An answer that used the skill has a line that begins with `LIBRARY ORIGIN:`. Step C7 of `docs/WINDOWS-CHECKLIST.md` shows whether your plugin version loads it |
 | `.github/AGENT-PROTOCOL.md` | read once by every agent at the start of a run | How every agent works: facts with sources, the four work files per task, the five gates, numbered-option questions, what agents never do, how to resume | Nothing to do day to day. Change it when the way of working should change for all agents at once. |
 | `.github/AGENT-RULES.md` | its active lines are printed by `scripts/preflight.sh` at the start of every run | Your team's rules: hard boundaries (paths and commands the agents never touch), standing instructions (things they always do), the CVE delta policy, and whether the two first stops may merge | Edit it; the agents never do. `- path:` and `- command:` lines are also checked by the hook, which denies the call. |
 | `.github/RECIPES.md`, `.github/DOC-FORMATS.md` | one row or one section, when an agent looks it up | Reference tables that used to sit in the agent files and were sent on every call: recipe ids with their artifacts and licences, known fixes after an upgrade, the content of each documentation format | Add a row when a migration recurs. Keep one recipe per line: the agents find rows with `grep`. |
@@ -116,7 +119,7 @@ carries only what it needs, and so that rules live in one place each.
 
 ### A task, end to end
 
-1. You type `/fix-cves findings.csv | all | HIGH`. Copilot loads the always-on file, the prompt, and the security-fixer agent. Nothing else.
+1. You type `/fix-cves findings.csv | all | HIGH`. Copilot loads the always-on file, the prompt, and the security-fixer agent, and no other file of the pack.
 2. The agent runs `scripts/preflight.sh`. That one call checks the setup report, lists unfinished tasks, prints the team rules and the build facts with their sources, and creates `.agent-work/<date>-<task>/` with four files. Then it reads the protocol once.
 3. It runs `scripts/cve-flow.sh`. What enters its context is one table with a verdict per artifact, not the scanner report and not the dependency tree.
 4. It shows you the facts and the open questions as numbered options. You answer. It writes the plan and stops. You say go.
@@ -130,6 +133,7 @@ carries only what it needs, and so that rules live in one place each.
 - Applies to every task in this repository: `copilot-instructions.md` if it is a fact or a command, `AGENT-RULES.md` if it is a boundary or a habit.
 - Applies to one kind of file: an `instructions/*.instructions.md` with the right `applyTo`.
 - Applies to one kind of task: that agent's file.
+- Is optional help with a question, and may be missed without harm: a skill, once all four answers of step C7 in `docs/WINDOWS-CHECKLIST.md` are yes for your plugin version. Stops, rules and checks never go there, because the model decides whether it loads a skill.
 - Must be denied by the hook and not only discouraged: a `path:` or `command:` line in `AGENT-RULES.md`, or a `rule` line in `guard.sh`.
 - Is a decision for this task only: the agent records it in `decisions.md` when you answer at gate one.
 
@@ -287,6 +291,7 @@ running/reference docs (plugins, `rewrite.yml` syntax, FAQ) stay on docs.openrew
 | `model:` in agent frontmatter | yes | one model name; a list of models is not supported | no |
 | `handoffs:` | yes | do not use: on 1.9.1 a handoff button ends in a "chat mode not found" error | ignored |
 | `.github/prompts/*.prompt.md` | yes, `/name` | type `/` + file name. A preview before 1.10.0 (it works on 1.9.1), generally available from 1.10.0 | no |
+| `.github/skills/<name>/SKILL.md` | yes | (checked 2026-12-28) a preview from 1.5.64, generally available from 1.10.0. The switch: Settings > GitHub Copilot > Chat > Agent (GitHub's changelog of 2026-02-13, for the preview), or Chat > Enable Skills (a maintainer in the plugin's issue tracker, for 1.20.0; there the call by hand is `/skill:<name>`). Whether 1.9.1 loads a skill by itself: step C7 of `docs/WINDOWS-CHECKLIST.md` | yes |
 | `agent:` in a prompt file | switches to that agent | not documented; on 1.16.1 the line decided in which chat mode a prompt is offered. `scripts/plugin-probe.sh` shows what your version does | n/a |
 | `${input:...}` prompt variables | yes | not documented; the one plugin example found writes `{input:name}` and passes `name=value` after the command. `scripts/plugin-probe.sh` shows what your version does | n/a |
 | `.github/hooks/hooks.json` (Copilot format) | yes | public preview from 1.6.1, generally available from 1.10.0. Events of the plugin's own agent: `userPromptSubmitted`, `preToolUse`, `postToolUse`, `errorOccurred`. On 1.9.1 the hook commands are started; whether a denial stops the call: `scripts/hook-verdict.sh` | yes, bash only |
@@ -305,9 +310,9 @@ event names, and answers a denial with one JSON object on standard output and ex
 the hooks reference accepts. Agent bodies stay far under the 30,000-character limit.
 
 Admin note: while a JetBrains feature is a preview, a managed Copilot account gets it only when an administrator has
-switched on the "Editor preview features" policy. On 1.9.1 that concerns prompt files, hooks and the Copilot CLI agent;
-custom agents are generally available there. If prompts are not listed or no hook runs, ask the Copilot administrator
-before changing the files.
+switched on the "Editor preview features" policy. On 1.9.1 that concerns prompt files, skills, hooks and the Copilot
+CLI agent; custom agents are generally available there. If prompts are not listed or no hook runs, ask the Copilot
+administrator before changing the files.
 
 ### Overlap with "GitHub Copilot modernization" for Java
 
@@ -340,10 +345,11 @@ need a hand:
   hooks run. Restart the IDE after a change in that folder.
 - **New files.** `.github/RECIPES.md`, `.github/DOC-FORMATS.md`, `scripts/preflight.sh`, `scripts/checkpoint.sh`,
   `scripts/hook-verdict.sh`, `scripts/plugin-probe.sh`, `scripts/deps-init.gradle`, `scripts/test-init.gradle`,
-  `docs/CVE-MANUAL-STEPS.md`, and a `.gitattributes` in `scripts/` and `.github/hooks/` that keeps the shell files on LF
-  line endings on Windows. The start script of an application needs the same, `gradlew text eol=lf` (Maven:
-  `mvnw text eol=lf`) in its own `.gitattributes`; the setup check and every script that starts a build say so when
-  they find Windows line endings there. An agent file without the new scripts beside it stops at its first call.
+  `docs/CVE-MANUAL-STEPS.md`, the trial skill `.github/skills/dependency-origin/SKILL.md`, and a `.gitattributes` in
+  `scripts/` and `.github/hooks/` that keeps the shell files on LF line endings on Windows. The start script of an
+  application needs the same, `gradlew text eol=lf` (Maven: `mvnw text eol=lf`) in its own `.gitattributes`; the setup
+  check and every script that starts a build say so when they find Windows line endings there. An agent file without the
+  new scripts beside it stops at its first call.
 - **Unfinished tasks.** A folder under `.agent-work/` written by the earlier version continues with `/resume` as before.
 
 What behaves differently after the update:
@@ -359,13 +365,15 @@ What behaves differently after the update:
 | Planner hand-over | a pasted prompt for the next agent | `/resume .agent-work/<folder>` in a new chat: the executing agent continues in the planner's folder |
 | A second task with the same name on one day | not defined | the finished folder stays, the new one gets a number (`-2`, `-3`) |
 | Per-class coverage | `CoverageGaps` on the module's report, filtered by `grep` | `checkpoint.sh --coverage <Class>`: the class by the tests of that run |
-| Proof of a dependency fix | `dep-path.sh` after the change | `checkpoint.sh --dep <g:a>:<version>` fails when any module resolves another version, when no checked module has the artifact, and when the build cannot tell |
+| Proof of a dependency fix | `dep-path.sh` after the change; `checkpoint.sh --dep snakeyaml:2.0`, without the group, found nothing and passed | `checkpoint.sh --dep <g:a>:<version>` fails when any module resolves another version, when no checked module has the artifact, and when the build cannot tell. A name without its group is refused |
 | CVE triage, repository access | every run read the repository again; one refused POM stopped the run | answers kept in `<user home>/.cache/bomfix`; a refused POM is a note, the triage goes on; an unreachable repository ends it with exit status 3 |
 | Severity floor on a `findings.csv` | `cve-flow.sh --min-severity` applied to Xray JSON only | applied to a CSV as well; the first line of the triage says how many findings were left out |
 | Arguments of a prompt | separated by blanks in some examples, by `\|` in others | always `\|`: `/upgrade-java order-service \| 21`, `/migrate legacy-core \| junit4 \| junit5` |
 | A version the build cannot get, such as one that is not in the offline cache | read as the resolved version: the triage called the row fixed, and `checkpoint.sh --dep` could pass | `UNRESOLVED` in `dep-path.sh`, in the triage and on the `DEPTREE` line, `cannot be judged` in the flow; `checkpoint.sh --dep` fails and names the one online run; a test run that cannot start for that reason says so, where it used to point at the compiler |
 | Another entry of the same classpath that the build cannot get (a new parent or BOM version that is not in the offline cache) | what it would bring in was missing from every report and read as "not found", and a version listed beside it counted as proof, although a BOM can still change it: the flow closed the finding, and `checkpoint.sh --dep` passed | `CANNOT TELL` in `dep-path.sh`, `UNKNOWN` or `INCOMPLETE TREE` in the triage, `cannot be judged` in the flow, and a failed `--dep` check |
 | Dependency reports with the Gradle configuration cache on | the reports of several projects could be written into each other: `dep-path.sh` named the wrong module, and `checkpoint.sh --dep` passed or failed by chance | written one after the other; reports that are mixed all the same count as `NO REPORT` |
+| Who brings a library in | `dep-path.sh` left out the entries that stand behind another branch of Gradle's tree, and its note called the last line the direct dependency, which was often another library | the entries of all paths are listed, and `<- declared here` marks every one the module itself declares. A list ends after 20 lines per module with the number of the rest; marked entries are never left out |
+| A library by a part of its name | a usage line | `dep-path.sh snakeyaml` finds the full name, or lists the names that contain the text |
 | Artifacts whose names begin the same way (`guava`, `guava-testlib`) | `dep-path.sh` listed them together | only the artifact that was asked for |
 | Triage of a Maven tree | an artifact two levels down was called `DIRECT`, and a classifier was read as the version | `TRANSITIVE` with the dependency that brings it in, and the version |
 | A build that does not start, or a dependency tree that is cut short | `cve-flow.sh` marked every row "not in the dependency tree"; `compile-errors.sh` printed no cause | `dep-tree.sh` prints the cause under its line; `cve-flow.sh` stops with a `STOP:` line and exit status 1 when the tree is empty; a row that a partial tree does not settle is `UNKNOWN` or `INCOMPLETE TREE`; `dep-path.sh` says `NO REPORT` where a report did not run; `compile-errors.sh` prints the first lines of the build; each of them names a start script with Windows line endings |

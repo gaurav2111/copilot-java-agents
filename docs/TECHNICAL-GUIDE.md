@@ -64,6 +64,7 @@ carries only what it needs and each rule lives in one place.
 | Path instructions | `.github/instructions/*.instructions.md` | 5 files, 12 to 24 lines each | When a file that matches the `applyTo` glob is touched | Conventions for one kind of file: production Java, tests, build files, documentation, logging configuration |
 | Agents | `.github/agents/*.agent.md` | 7 files, 57 to 72 lines, 785 to 1,329 words each | When you pick the agent, or a prompt names it | How one kind of task is done: inputs, phases, strategies, guardrails, report |
 | Prompts | `.github/prompts/*.prompt.md` | 17 files, 8 to 41 lines each | When you type `/name` | The start of one task: its arguments, the steps in order, where to stop |
+| Skill, on trial | `.github/skills/dependency-origin/SKILL.md` | 1 file, 81 lines | When the model finds that a question fits its description, or when you pick it after `/` | Optional help that nothing depends on: where a library and its version come from |
 | Protocol | `.github/AGENT-PROTOCOL.md` | 88 lines, 1,531 words | Read once by the agent at the start of a run | What all agents share: where facts come from, the work files, the gates, the question format, what an agent never does |
 | Team rules | `.github/AGENT-RULES.md` | 55 lines, one active rule | Its active lines are printed by `scripts/preflight.sh` at the start of a run | Your boundaries and habits. The agents read it and never edit it |
 | Policies | `.github/LOGGING-POLICY.md`, `TEST-CASES.md`, `INTEGRATION-TEST-POLICY.md` | 43, 56 and 77 lines | Read by the agent whose task needs it | What "right" means for logs, unit tests and integration tests in your team |
@@ -105,7 +106,7 @@ The example is `/fix-cves report.json | order-service | HIGH`. The numbers are t
 ![What happens when you type a prompt](diagrams/run-sequence.svg)
 
 1. You type the line. Arguments are separated by `|`.
-2. Copilot sends the model the always-on file, the prompt file and the agent file the prompt names. Nothing else of the
+2. Copilot sends the model the always-on file, the prompt file and the agent file the prompt names. No other file of the
    pack is in the context yet.
 3. The agent's first call is `scripts/preflight.sh order-service --task fix-cves-order-service`. Like every tool call
    it passes the guard first.
@@ -320,7 +321,7 @@ lines go into `plan.md`.
 | | `CoverageGaps.java` | The under-covered classes ranked by missed lines and branches, with their uncovered methods; or one class |
 | | `jdk-check.sh` | Toolchain facts, use of JDK-internal APIs, APIs deprecated for removal, known trouble spots |
 | Dependencies | `dep-tree.sh` | Writes the runtime dependency tree of every project to one file and prints one line. When the tree is not whole, the line says so and the cause follows under it |
-| | `dep-path.sh` | How one artifact reaches each module, the resolved version, and what manages that version; `CANNOT TELL` or `NO REPORT` where the build cannot say |
+| | `dep-path.sh` | How one artifact reaches each module (a part of its name will do), the resolved version, and what manages that version; `CANNOT TELL` or `NO REPORT` where the build cannot say |
 | | `BomFix.java` | The first release of a BOM, or of a parent library, that brings a fixed version, and how big that step is |
 | Scanner findings | `XrayToFindings.java` | Converts an Xray JSON report to `findings.csv`, one row per artifact and CVE; `--diff` compares two reports |
 | | `CveTriage.java` | Per finding: direct, transitive or not found, the resolved version, a strategy |
@@ -815,6 +816,7 @@ bash -c "./gradlew --offline :<module>:dependencies --configuration runtimeClass
 | Change how all agents work | `.github/AGENT-PROTOCOL.md` | One prompt per agent on the sample project |
 | Change the steps of one task | Its prompt file. Rules that several prompts of an agent share are in the agent file | Run the prompt on `examples/sample-app` |
 | Add a command | A new `.github/prompts/<name>.prompt.md`, an entry in `../PROMPTS.md` and in the prompt list of `../TESTING.md` | Type `/` in the chat; `bash scripts/plugin-probe.sh names` lists its arguments |
+| Add optional help with a question | First step C7 of `WINDOWS-CHECKLIST.md`: are all four answers yes for your plugin version? Then a folder in `.github/skills/` with a `SKILL.md`: `name` as the folder and `description` in the header, then the steps and a fixed line at the start of the answer. No stop, rule or check: the model decides whether it loads a skill | Ask one question that fits and one that does not, each in a new chat; that line shows whether the skill was used |
 | Add a rule for one kind of file | A new `.github/instructions/<name>.instructions.md` with an `applyTo` glob | `bash scripts/plugin-probe.sh start` shows what your plugin version does with `applyTo` |
 | Have the guard deny something | For your repository: a `- path:` or `- command:` line. For the pack: a `rule` line in `guard.sh` and a case in `scripts/hooks-selftest.sh` | `bash scripts/hooks-selftest.sh` must end with `HOOK SELFTEST: all PASS` |
 | Make a mechanical change repeatable | A bundle in `rewrite.yml` and a row in `.github/RECIPES.md` | `scripts/rewrite.sh <bundle> <artifact>`, dry run, on the sample project |
@@ -927,7 +929,7 @@ pack", lists both.
 - **Tested on macOS with Gradle and on the sample project.** Windows with Git Bash, a real service and the IDE are the
   subject of `WINDOWS-CHECKLIST.md`. The scripts detect Maven, but no script has been run on a real Maven build yet. The
   Maven side of the dependency scripts has only been run against a stand-in that prints Maven's output format.
-- **Plugin versions.** In the IntelliJ plugin, prompt files and hooks are previews before 1.10.0. What a version does
+- **Plugin versions.** In the IntelliJ plugin, prompt files, skills and hooks are previews before 1.10.0. What a version does
   with `${input:...}`, with the `agent:` line of a prompt and with `applyTo` is not documented for every version;
   `scripts/plugin-probe.sh` shows it. Where the agent line has no effect, pick the agent before typing the command.
 - **The guard depends on the client.** Section 5.

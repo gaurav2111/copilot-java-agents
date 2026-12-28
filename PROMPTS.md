@@ -302,7 +302,7 @@ A build file newer than the setup report does not stop a resume: the task itself
 | `scripts/compile-errors.sh` | distinct compiler errors only | `scripts/compile-errors.sh order-service` |
 | `scripts/test-summary.sh` | counts and failing test names from JUnit XML | `scripts/test-summary.sh order-service OrderServiceTest` |
 | `scripts/dep-tree.sh` | runtime classpath tree to a file | `scripts/dep-tree.sh build/deptree.txt --module order-service` |
-| `scripts/dep-path.sh` | who pulls an artifact, what manages it, the BomFix command | `scripts/dep-path.sh org.apache.tomcat.embed:tomcat-embed-core` |
+| `scripts/dep-path.sh` | who pulls an artifact, what manages it, the BomFix command; a part of the name will do | `scripts/dep-path.sh org.apache.tomcat.embed:tomcat-embed-core` |
 | `scripts/jdk-check.sh` | jdeps and jdeprscan findings for a target JDK, grouped by API | `scripts/jdk-check.sh 21 order-service` |
 | `scripts/rewrite.sh` | OpenRewrite dry run or apply, per-module patch summary | `scripts/rewrite.sh <recipe> <artifact> [--apply] [--module <dir>]` |
 | `scripts/log-lint.sh` | BLOCK and WARN lines for log statements; `--counts` prints one line per kind | `scripts/log-lint.sh order-service --counts` |

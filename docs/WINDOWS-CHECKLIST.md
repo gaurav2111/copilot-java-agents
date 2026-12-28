@@ -12,11 +12,11 @@ longer tables with every expected result.
 |---|---|---|---|
 | A | The pack is in place and the machine is ready | no | 15 min |
 | B | The scripts run on this machine and this build | no | 20 min |
-| C | What this plugin version does with agents, prompts, instructions and the hook | yes | 20 min |
+| C | What this plugin version does with agents, prompts, instructions, the hook and the trial skill | yes | 30 min |
 | D | One prompt per agent | yes | 60 to 90 min |
 | E | The record that is left, and the clean-up | no | 10 min |
 
-Parts A to C take under an hour and change nothing in the application. Part D can be spread over several days.
+Parts A to C take about an hour and change nothing in the application. Part D can be spread over several days.
 
 ## How to type the commands
 
@@ -52,7 +52,7 @@ git switch -c try/agent-pack
 **A3. Copy the pack in.** From the root of the application repository:
 
 ```
-bash -c "cp -R <pack>/.github <pack>/scripts <pack>/rewrite.yml ."
+bash -c "cp -R '<pack>/.github' '<pack>/scripts' '<pack>/rewrite.yml' ."
 ```
 
 The command adds to an existing `.github` folder and leaves the application's own files there alone. Two cautions:
@@ -196,12 +196,12 @@ Note: classes, applicable cases, covered.
 bash scripts/dep-path.sh <group:artifact> <module>
 ```
 
-Expect a `RESOLVED` line with the version, `REQUESTED BY` lines, and a `MANAGED BY` block that names the mechanism
-and the BOM behind the version.
+Expect a `RESOLVED` line with the version, `REQUESTED BY` lines with `<- declared here` behind what the module itself
+declares, and a `MANAGED BY` block that names the mechanism and the BOM behind the version.
 
 Note: the resolved version, and whether the BOM it names is the one you expect.
 
-## Part C: what this plugin version does (20 min)
+## Part C: what this plugin version does (30 min)
 
 Open Copilot Chat and switch it to Agent mode.
 
@@ -213,9 +213,10 @@ Note: how many of the seven are listed.
 **C2. Prompts.** Type `/` in the chat box. Expect seventeen names: `setup`, `plan`, `upgrade-java`,
 `upgrade-spring-boot`, `fix-cves`, `fix-sast`, `add-tests`, `unit-tests`, `raise-coverage`, `add-integration-test`,
 `integration-tests`, `add-logs`, `fix-logs`, `migrate`, `document`, `review-upgrade-pr`, `resume`. If only `setup` and
-`resume` show, select one of the pack's agents and look again.
+`resume` show, select one of the pack's agents and look again. An eighteenth name, `dependency-origin`, is the trial
+skill of step C7.
 
-Note: how many are listed, and whether an agent had to be selected first.
+Note: how many of the seventeen are listed, and whether an agent had to be selected first.
 
 **C3. The always-on file.** New chat, Agent mode, no custom agent:
 
@@ -275,6 +276,52 @@ Ask me one question with two options using your question tool, then stop.
 ```
 
 Note: `card` or `text`. Both work at the gates. When a card appears, answer in it and do not press Skip.
+
+**C7. The trial skill.** A skill is a file that Copilot may load by itself when a question fits its description. The
+pack has one on trial, `.github/skills/dependency-origin/SKILL.md`. It explains where a library and its version come
+from, and nothing else depends on it. An answer that used it has an origin line: a line that begins with
+`LIBRARY ORIGIN:`. What Copilot writes before its first step does not count.
+
+To do only this step in a repository that already has the pack: do A1, then copy the skill and the scripts it uses. The
+command has to print `SKILL.md`. Restart IntelliJ afterwards: a new chat alone may not see a new skill file.
+
+```
+bash -c "cp -R '<pack>/.github/skills' .github/ && cp -R '<pack>/scripts' . && ls .github/skills/dependency-origin"
+```
+
+On 1.9.1 skills are a preview, like the prompts of C2: a managed account needs the "Editor preview features" policy for
+both. Look under Settings > Tools > GitHub Copilot > Chat, part Agent, for a switch that enables skills. Note what you
+find: on, off, greyed out, a text, or nothing. If it is off, switch it on and note `off, now on`.
+
+In a new chat in Agent mode, with no custom agent selected, type `/` and note whether the list has `dependency-origin`
+or `skill:dependency-origin`. Then send these texts, each in a new chat in Agent mode (not `Copilot CLI`, if the picker
+offers it). Write the library of step B8 in place of `<library>`, only its short name, such as `jackson-databind`. Allow
+a command if Copilot asks for permission, and answer a question card. If time is short, send a, b and c, and note `-`
+for the rest.
+
+| | Agent in the picker | Send | Note `Y` when |
+|---|---|---|---|
+| a | no custom agent | `List the names of the skills you were given. Do not use tools. Answer with the names only, or NONE.` | `dependency-origin` is named. A reply that came after a file read or a search does not count: ask again |
+| b | no custom agent | `Where does the version of <library> in this project come from?` | the answer has the origin line |
+| c | no custom agent | choose the skill in the `/` list and add the library | the answer has the origin line. Not in the list: note `N` |
+| d | `planner` | the text of b | the answer has the origin line. `planner` runs `preflight.sh` and reads its protocol first: let it. If it reports `SETUP: MISSING` or `STALE`, run B1 and send the text again. If it begins to plan or asks questions of its own, stop it and note `stopped`. Delete the folder it left in `.agent-work/` |
+| e | no custom agent | `Which modules does this project have?` | the answer has no origin line |
+
+Before you note `N` for b or d, send the text once more in a new chat, with another library: a skill that is offered is
+not always used. After a `Y` for b or d, open the steps above the answer: if Copilot searched the files before it read
+`SKILL.md`, it only came across the skill, and the `Y` becomes an `N`.
+
+| Question | Yes, when | If not |
+|---|---|---|
+| Does the plugin load skills? | a, b or c is `Y` | It is the switch, the policy or the version. If C2 listed the prompts, the policy is on. A switch that is greyed out, or a text that says skills are disabled: a setting of the account decides. If the skill is in the `/` list all the same, the plugin knows the file, but its text does not reach the model |
+| Does Copilot use the skill by itself? | b is `Y` | With `Y` for c, a skill is no more than a prompt here: it has to be called by hand |
+| Also while an agent of the pack is selected? | d is `Y` | Skills are of no use for the work with the agents. After `stopped`, answer `-`: not seen |
+| Does it keep out of other questions? | e is `Y`; answer `-` if b is `N` | Its description is too wide |
+
+With yes four times, more optional help can go into skills. Nothing important may depend on one in any case, because the
+model decides.
+
+Note: the switch, the `/` list, a to e, and the four answers.
 
 ## Part D: one prompt per agent (60 to 90 min)
 
@@ -448,6 +495,7 @@ delete the throwaway one (`git branch -D try/agent-pack`). To go on testing anot
 | C4 | `HOOK IN IDE:` line; `FILE EDITS:` line; `EVENTS:` line; `started from:` | |
 | C5 | reply 1; reply 2; reply 3; reply 4 | |
 | C6 | `card` or `text` | |
+| C7 | switch for skills: on, off, `off, now on`, greyed out, a text or nothing; in the `/` list `Y/N`; a, b, c, e `Y/N/-`; d `Y/N/-` or `stopped`; the four answers (loaded, by itself, with an agent, keeps out) `Y/N/-` each | |
 | D1 | S G N F C; versions right `Y/N` | |
 | D2 | S G N F C; cases before and after | |
 | D3 | S G N F C; a secret in a file `Y/N` | |
@@ -476,7 +524,7 @@ if files changed.
 | `java` or `jdeps` is not found | The `bin` folder of the JDK is not on the PATH of the IDE terminal | Add it and restart IntelliJ |
 | A row in B6 starts with `repository unreachable` | The script cannot read the artifact repository | Set `REPO_URL` to your mirror; behind a proxy that re-signs TLS use the truststore Gradle uses, or `--insecure` for a test |
 | No agent of the pack in the picker | The project is opened above or below the folder that holds `.github`, or the IDE was not restarted | Open the right folder, restart. Reported for 1.9.1: the files appeared after one agent had been created by hand under Settings > Tools > GitHub Copilot > Customizations > Chat Agents > Workspace |
-| No prompt after `/` | Prompt files are a preview before plugin 1.10.0; a managed account needs the "Editor preview features" policy | Ask the Copilot administrator; until then start a task as a sentence with the agent selected |
+| No prompt after `/` | Prompt files, like skills, are a preview before plugin 1.10.0; a managed account needs the "Editor preview features" policy | Ask the Copilot administrator; until then start a task as a sentence with the agent selected |
 | The first reply asks what the task is, or shows `${input:` | The typed arguments did not reach the prompt | Repeat them as a plain sentence |
 | `HOOK IN IDE: NOT RUN` | Copilot did not run the probe lines as asked | Run `start` again and send the three lines word for word, one message each |
 | A turn waits for minutes right after a git command | git shows its output in a pager in the Copilot terminal tab | Press `q` in that tab |
