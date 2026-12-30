@@ -8,7 +8,11 @@
 # At the end: every rule of the guard has denied something, the entries of hooks.json work, and the time of one call.
 # The hooks run in copies under build/hooks-selftest, so build/hooks.log and build/hooks-denied.log keep only what the
 # IDE wrote, and the team rules of this repository do not change the results.
+# Usage: scripts/hooks-selftest.sh [--quick]     (--quick, used by setup-check.sh: one denied call per kind of rule, a few
+# allowed ones and the bash way of starting the hooks. The complete run starts over 700 programs, which takes minutes
+# where starting a program is slow, as on Windows with a virus scanner.)
 set -u
+QUICK=0; [ "${1:-}" = "--quick" ] && QUICK=1
 cd "$(dirname "$0")/.." || exit 2
 ROOT=$PWD; G=.github/hooks/guard.sh; fail=0; turn=0; NL=$'\n'
 W=$ROOT/build/hooks-selftest; T0=$W/plain; T=$W/rules; E=$W/stderr.txt
@@ -20,6 +24,7 @@ if [ -z "$DENY_EXIT" ]; then echo "FAIL setting  $G has no line DENY_EXIT=0 or D
 SHAPE='^\{"permissionDecision":"deny","permissionDecisionReason":"([^"\\]|\\.)*","hookSpecificOutput":\{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"([^"\\]|\\.)*"\}\}$'
 BADESC='(^|[^\\])(\\\\)*\\[^"\\/bfnrtu]'
 SEEN=""   # the reasons of all denials
+DONE="|"; ALLOWED=0   # --quick: the kinds of denial already sent, and the number of allowed calls
 
 judge() { # exit status, stdout, stderr, expected exit status of a denial, text the reason must hold -> GOT
   local rc=$1 out=$2 err=$3 st=$4 want=$5 one=$'\001' r w
@@ -39,6 +44,10 @@ judge() { # exit status, stdout, stderr, expected exit status of a denial, text 
 }
 check() { # expected(allow|deny) payload [what to print] [text the reason must hold] [directory] [exit status of this denial]
   local out rc err
+  if [ $QUICK -eq 1 ]; then
+    if [ "$1" = deny ]; then case "$DONE" in *"|${4:-}~${5:-}|"*) return;; esac; DONE="$DONE${4:-}~${5:-}|"
+    else ALLOWED=$((ALLOWED + 1)); [ $ALLOWED -le 5 ] || return; fi
+  fi
   out=$( cd "${5:-$T0}" && printf '%s' "$2" | bash "$G" 2>"$E" ); rc=$?
   err=$(cat "$E" 2>/dev/null)
   judge "$rc" "$out" "$err" "${6:-$DENY_EXIT}" "${4:-BLOCKED by}"
@@ -173,6 +182,16 @@ if [ "$shape" = v ]; then echo "PASS hooks.json  is valid JSON"; else echo "FAIL
 push='{"command":"git push"}'; look='{"command":"git status"}'
 value() { # event, key -> the value, without its JSON quoting
   awk -v ev="\"$1\"" -v key="\"$2\"" '/^ *"[A-Za-z]+": *\[/ { on = index($0, ev) } on && index($0, key ":") { sub(/^[^:]*: *"/, ""); sub(/",?[ \t\r]*$/, ""); gsub(/\\"/, "\""); print; exit }' "$H"; }
+in_powershell() { # payload, command text -> OUT, RC; RC=timeout when there is no answer within 20 seconds
+  # The input is a file, so that it ends for certain, and the output goes to a file: a program left behind blocks nothing.
+  local p i=0
+  printf '%s' "$1" > "$W/ps-in.txt"
+  ( cd "$T0" && exec powershell -NoProfile -NonInteractive -Command "$2" < "$W/ps-in.txt" > "$W/ps-out.txt" 2>"$E" ) & p=$!
+  while kill -0 $p 2>/dev/null; do
+    i=$((i + 1)); if [ $i -gt 20 ]; then { disown $p; kill $p; } 2>/dev/null; OUT=""; RC=timeout; return; fi
+    sleep 1
+  done
+  wait $p; RC=$?; OUT=$(cat "$W/ps-out.txt"); }
 entry() { # event, key, program that reads the value (bash -c, powershell -Command) -> prints one line
   local v run out rc last tag bad="FAIL"; v=$(value "$1" "$2")
   run=$v; [ -n "${4:-}" ] || run=${v#'& '}   # & 'path of bash.exe' is how PowerShell starts a quoted path; a Unix shell needs no &
@@ -184,9 +203,14 @@ entry() { # event, key, program that reads the value (bash -c, powershell -Comma
       tag='[sh-via-powershell]'
       case "$v" in *'exit $LASTEXITCODE') ;; *) echo "FAIL hooks.json  $name: must end with 'exit \$LASTEXITCODE', or PowerShell reports the status 2 of a denial as 1"; fail=1; return;; esac
     fi
-    out=$( cd "$T0" && printf '%s' "$push" | $3 "$run" 2>"$E" ); rc=$?; out=${out%$'\r'}
+    if [ -n "${4:-}" ]; then
+      in_powershell "$push" "$run"; rc=$RC; out=$OUT
+      if [ "$rc" = timeout ]; then echo "WARN hooks.json  $name: no answer within 20 seconds, stopped. In PowerShell 'Get-Command bash' must name the bash.exe of Git for Windows, not the one in System32 (WSL)"; return; fi
+    else out=$( cd "$T0" && printf '%s' "$push" | $3 "$run" 2>"$E" ); rc=$?; fi
+    out=${out%$'\r'}
     judge "$rc" "$out" "$(cat "$E")" "$DENY_EXIT" "git write"
-    out=$( cd "$T0" && printf '%s' "$look" | $3 "$run" 2>&1 )
+    if [ -n "${4:-}" ]; then in_powershell "$look" "$run"; out=$OUT$(cat "$E")
+    else out=$( cd "$T0" && printf '%s' "$look" | $3 "$run" 2>&1 ); fi
   else out=$( cd "$T0" && printf '%s' "$look" | HOOK_EVENT=$1 $3 "$run" 2>&1 ); rc=$?; tag=""; GOT=deny; [ $rc -eq 0 ] || GOT="none, exit status $rc instead of 0"; fi
   last=$(tail -n 1 "$T0/build/hooks.log" 2>/dev/null); last=${last%$'\r'}
   case "$GOT|$out|$last" in
@@ -194,16 +218,16 @@ entry() { # event, key, program that reads the value (bash -c, powershell -Comma
     *) echo "$bad hooks.json  $name: denial: $GOT; output of an allowed call: '${out:0:80}'; last log line: '${last:0:120}'"; [ $bad = WARN ] || fail=1;;
   esac; }
 for ev in preToolUse postToolUse userPromptSubmitted errorOccurred; do entry $ev bash "bash -c"; entry $ev powershell "bash -c"; done
-if command -v powershell >/dev/null 2>&1; then entry preToolUse powershell "powershell -NoProfile -Command" PowerShell; fi
+if [ $QUICK -eq 0 ] && command -v powershell >/dev/null 2>&1; then entry preToolUse powershell powershell PowerShell; fi
 names=$(awk '/^ *"[A-Za-z]+": *\[/ { split($0, a, "\""); ev = a[2]; order[++n] = ev } /"HOOK_EVENT"/ { split($0, a, "\""); name[ev] = a[4] }
   END { for (i = 1; i <= n; i++) if (name[order[i]] != order[i]) print order[i] " passes " (name[order[i]] == "" ? "no HOOK_EVENT" : name[order[i]]) ";" }' "$H")
 if [ -z "$names" ]; then echo "PASS hooks.json  every entry passes the name of its event"; else echo "FAIL hooks.json  $names"; fail=1; fi
 
 echo "---"; [ $fail -eq 0 ] && echo "HOOK SELFTEST: all PASS" || echo "HOOK SELFTEST: FAIL"
 # time of one allowed call: this is what every tool call of an agent waits for
-TIMEFORMAT=%R
+TIMEFORMAT=%R; TIMES="1 2 3 4 5 6 7 8 9 10"; [ $QUICK -eq 0 ] || TIMES="1 2"
 ms() { # payload -> milliseconds per call
-  local t; t=$( { time { for i in 1 2 3 4 5 6 7 8 9 10; do ( cd "$T0" && printf '%s' "$1" | bash "$G" >/dev/null 2>&1 ); done; }; } 2>&1 ); t=${t/[.,]/}; echo $(( 10#${t:-0} / 10 )); }
+  local t; t=$( { time { for i in $TIMES; do ( cd "$T0" && printf '%s' "$1" | bash "$G" >/dev/null 2>&1 ); done; }; } 2>&1 ); t=${t/[.,]/}; set -- $TIMES; echo $(( 10#${t:-0} / $# )); }
 c=$(ms "$look"); r=$(ms '{"toolName":"read_file","toolArgs":{"filePath":"a.txt"}}')
 if [ "$c" -lt 300 ]; then echo "guard: $c ms per command, $r ms per read PASS"; else echo "guard: $c ms per command, $r ms per read WARN (above 300 ms: every command waits this long before it starts)"; fi
 rm -rf "$W"

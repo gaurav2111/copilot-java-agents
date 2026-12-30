@@ -18,6 +18,7 @@ row() { # status name evidence
   printf "%-4s %-42s %s\n" "$1" "$2" "$(echo "$3" | head -c 110)"
 }
 have() { command -v "$1" >/dev/null 2>&1; }
+now() { echo "     ... $1"; }   # printed before a step that can take a while, so that a slow step does not look like a stop
 
 echo "== Agent pack setup check ($(date "+%F %H:%M")) in $(pwd)"
 
@@ -58,8 +59,14 @@ if [ -f .github/AGENT-RULES.md ]; then   # the same call with the team rules: th
 fi
 rm -rf "$GT"
 if [ -f scripts/hooks-selftest.sh ]; then
-  OUT=$(bash scripts/hooks-selftest.sh 2>&1); RC=$?
-  if [ $RC -eq 0 ]; then row PASS "hooks-selftest.sh" "$(echo "$OUT" | grep -E '^HOOK SELFTEST' | head -1); $(echo "$OUT" | grep -E '^guard: ' | head -1)"
+  # The short run, with a time limit: whatever holds it up, the checks below still run. Its output goes to a file, so a
+  # program that is left behind cannot hold this script.
+  now "hooks-selftest.sh --quick, at most 120 seconds"
+  SL=build/setup-selftest.log; mkdir -p build; bash scripts/hooks-selftest.sh --quick > "$SL" 2>&1 < /dev/null & SP=$!; T=$SECONDS; RC=""
+  while kill -0 $SP 2>/dev/null; do [ $((SECONDS - T)) -lt 120 ] || { RC=timeout; disown $SP; kill $SP; break; } 2>/dev/null; sleep 1; done
+  [ -n "$RC" ] || { wait $SP; RC=$?; }; OUT=$(cat "$SL")
+  if [ "$RC" = timeout ]; then row WARN "hooks-selftest.sh" "not finished in 120 seconds, stopped after: $(echo "$OUT" | tail -n 1 | head -c 70). Run  bash scripts/hooks-selftest.sh  on its own: it prints each case"
+  elif [ $RC -eq 0 ]; then row PASS "hooks-selftest.sh" "$(echo "$OUT" | grep -E '^HOOK SELFTEST' | head -1); $(echo "$OUT" | grep -E '^guard: ' | head -1)"
   else row FAIL "hooks-selftest.sh" "exit $RC: $(echo "$OUT" | grep -E '^FAIL|^HOOK SELFTEST' | head -2 | tr '\n' ' ')"; fi
 else row WARN "hooks-selftest.sh" "scripts/hooks-selftest.sh is missing; the guard was checked with two payloads only"; fi
 HJ=$(ls .github/hooks/*.json 2>/dev/null | wc -l | tr -d ' ')
@@ -77,6 +84,7 @@ if [ "$BUILD" = gradle ]; then
   else
     # no subproject is normal for a single-project build: the root is the module, written "."
     # shellcheck disable=SC2086
+    now "the build tool lists its projects"
     PJ_OUT=$($BW -q $OFFLINE projects 2>&1); PJ_RC=$?
     if [ $PJ_RC -eq 0 ]; then PROJECTS="."; row PASS "projects listed" "single project: the root is the module, pass . as the module name"
     elif ADVICE=$(crlf_advice "$PJ_OUT"); then row FAIL "projects listed" "$ADVICE"
@@ -117,24 +125,29 @@ row PASS "version source" "$CATALOG"
 
 # ---------- 3. run the scripts ----------
 echo "== running scripts (offline)"
+now "compiling every project (the first call also starts the build tool)"
 OUT=$(scripts/compile-errors.sh 2>&1); if echo "$OUT" | grep -q "COMPILE OK"; then row PASS "compile-errors.sh (all projects)" "$(echo "$OUT" | head -1)"; elif echo "$OUT" | grep -qiE "offline|No cached version|Could not resolve"; then row WARN "compile-errors.sh (all projects)" "offline cache incomplete: run once  bash -c 'BUILD_OFFLINE= scripts/compile-errors.sh'  then rerun setup"; else ADVICE=$(echo "$OUT" | grep -m1 'has Windows line endings' | sed 's/^--- //'); row FAIL "compile-errors.sh (all projects)" "${ADVICE:-$(echo "$OUT" | head -3 | tr '\n' ' ')}"; fi
 # first project that actually has test sources
 FIRST=""; for cand in $PROJECTS; do d="$( [ "$BUILD" = gradle ] && gradle_dir "$cand" || echo "$cand")"; [ -d "$d/src/test" ] && { FIRST="$cand"; break; }; done
 if [ $QUICK -eq 0 ] && [ -n "$FIRST" ]; then
   P="${FIRST#:}"
+  now "running the tests of $P"
   OUT=$(scripts/test-summary.sh "$P" 2>&1); if echo "$OUT" | grep -qE "^TESTS"; then row PASS "test-summary.sh ($P)" "$(echo "$OUT" | head -1)"; else row FAIL "test-summary.sh ($P)" "$(echo "$OUT" | head -2 | tr '\n' ' ')"; fi
   if [ -n "$(find . \( -path '*/build/reports/jacoco/*.xml' -o -path '*/target/site/jacoco/jacoco.xml' \) 2>/dev/null | head -1)" ]; then
     OUT=$(java scripts/CoverageGaps.java all 70 3 2>&1); echo "$OUT" | grep -q "COVERAGE SUMMARY" && row PASS "CoverageGaps.java" "$(echo "$OUT" | head -1)" || row FAIL "CoverageGaps.java" "$(echo "$OUT" | head -1)"
   else row WARN "CoverageGaps.java" "no JaCoCo XML report found after the test run; enable the XML report"; fi
 else row WARN "test-summary.sh / CoverageGaps.java" "skipped (--quick, or no project with src/test found)"; fi
+now "dependency tree"
 OUT=$(scripts/dep-tree.sh 2>&1)
 # a tree that is not whole: the two words of the DEPTREE line with their reason, then the first cause line under it
 case "$OUT" in *INCOMPLETE*|*UNRESOLVED*) row WARN "dep-tree.sh" "$(echo "$OUT" | head -1 | grep -oE '(INCOMPLETE|UNRESOLVED) \([^)]*\)' | sed 's/; the cause is under this line//' | tr '\n' ' ')$(echo "$OUT" | sed -n '2p' | sed 's/^ *//')";; *DEPTREE*) row PASS "dep-tree.sh" "$(echo "$OUT" | head -1)";; *) row FAIL "dep-tree.sh" "$(echo "$OUT" | head -1)";; esac
 if [ -f findings.csv ]; then OUT=$(java scripts/CveTriage.java findings.csv "$BUILD_DIR/deptree.txt" 2>&1); echo "$OUT" | grep -q "CVE TRIAGE" && row PASS "CveTriage.java (findings.csv)" "$(echo "$OUT" | head -1)" || row FAIL "CveTriage.java" "$(echo "$OUT" | head -1)"; else row WARN "CveTriage.java" "no findings.csv at the root; export one from the scanner (groupId,artifactId,version,cve,severity,fixVersion) to test"; fi
 FIRSTDEP=$(grep -oE '[a-z0-9.-]+:[a-z0-9.-]+' "$BUILD_DIR/deptree.txt" 2>/dev/null | grep -v '^project' | head -1)
 if [ -n "$FIRSTDEP" ]; then OUT=$(scripts/dep-path.sh "$FIRSTDEP" 2>&1); echo "$OUT" | grep -qE "RESOLVED|DIRECT|TRANSITIVE" && row PASS "dep-path.sh ($FIRSTDEP)" "$(echo "$OUT" | grep -m1 -E 'RESOLVED|DIRECT' | sed 's/^ *//')" || row FAIL "dep-path.sh" "$(echo "$OUT" | head -1)"; fi
+now "JDK check"
 TARGET=$(( ${JAVA_LEVEL%%,*} > 0 ? ${JAVA_LEVEL%%,*} : JV )); OUT=$(scripts/jdk-check.sh "$TARGET" 2>&1); echo "$OUT" | grep -q "Toolchain facts" && row PASS "jdk-check.sh $TARGET" "$(echo "$OUT" | grep -c 'files$') trouble-spot lines" || row FAIL "jdk-check.sh" "$(echo "$OUT" | head -1)"
 if [ $QUICK -eq 0 ]; then
+  now "OpenRewrite dry run"
   OUT=$(scripts/rewrite.sh org.openrewrite.java.RemoveUnusedImports 2>&1)
   if echo "$OUT" | grep -qE "no changes proposed|files="; then row PASS "rewrite.sh (OpenRewrite, offline)" "$(echo "$OUT" | grep -m1 -E 'no changes proposed|files=')"
   elif echo "$OUT" | grep -qiE "offline|No cached version"; then row WARN "rewrite.sh (OpenRewrite)" "plugin not cached: run once  bash -c 'BUILD_OFFLINE= scripts/rewrite.sh org.openrewrite.java.RemoveUnusedImports'  then rerun setup"
@@ -144,12 +157,14 @@ else row WARN "rewrite.sh" "skipped (--quick)"; fi
 # The two entry points of every agent run: the start of a task and each commit point. Rows appear only when the pack has them.
 if [ -f scripts/preflight.sh ]; then
   # Only the shape is checked here: the "== setup" line of this very run is not final before the report below is written.
+  now "preflight.sh"
   OUT=$(bash scripts/preflight.sh 2>&1); RC=$?
   if echo "$OUT" | grep -q '^== setup' && echo "$OUT" | grep -q '^== build'; then
     row PASS "preflight.sh" "sections: $(echo "$OUT" | grep -E '^== ' | sed 's/^== //' | tr '\n' ' ' | sed 's/ *$//'); build facts: $(echo "$OUT" | grep -cE ' \| .* \| ') ($(echo "$OUT" | grep -cE ' \| not found') not found)"
   else row FAIL "preflight.sh" "exit $RC, no '== setup' and '== build' sections: $(echo "$OUT" | head -2 | tr '\n' ' ')"; fi
 fi
 if [ -f scripts/checkpoint.sh ]; then
+  now "checkpoint.sh . --no-tests"
   OUT=$(bash scripts/checkpoint.sh . --no-tests 2>&1); RC=$?
   LAST=$(echo "$OUT" | grep -E '^CHECKPOINT: ' | tail -1)
   case "$LAST" in

@@ -117,6 +117,9 @@ ends with a proposed block to paste into `.github/copilot-instructions.md`. On a
 artifacts cannot be reached, start with `bash scripts/setup-check.sh --quick`: it skips the test run and the
 OpenRewrite dry run.
 
+A line that starts with `...` names the step that is running, so a quiet minute there is a slow step. The self-test of
+the hooks gets at most 120 seconds; after that it is stopped, a WARN row says so, and the other checks still run.
+
 Note: the three numbers, and the text of every FAIL row.
 
 **B2. The guard on its own.**
@@ -124,6 +127,8 @@ Note: the three numbers, and the text of every FAIL row.
 ```
 bash scripts/hooks-selftest.sh
 ```
+
+It prints one line per case as it goes and can take some minutes on Windows. If it stops for good, note the last line.
 
 Expect `HOOK SELFTEST: all PASS` and under it `guard: N ms per command, N ms per read PASS`.
 
