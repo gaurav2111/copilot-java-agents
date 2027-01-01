@@ -25,6 +25,7 @@ Agents do not commit, push, download or install. That is a rule in their instruc
 |---|---|
 | use it in your own project | [Put it into your own repository](#put-it-into-your-own-repository), then [See what it prints](#see-what-it-prints) |
 | use it on Windows | The same steps, with the [Windows checklist](docs/WINDOWS-CHECKLIST.md) beside them |
+| see why it is worth using | [Why use these agents](docs/WHY-USE-IT.md): the case in five minutes |
 | know what changed since the two-file version | [What is new in version 2](docs/WHATS-NEW.md) |
 | decide whether a team should use it | The [business brief](docs/BUSINESS-BRIEF.md): no code knowledge needed |
 | understand or change the pack | The [technical guide](docs/TECHNICAL-GUIDE.md); its sections 1 to 4 are enough to follow a run |
