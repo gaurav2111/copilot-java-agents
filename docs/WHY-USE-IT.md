@@ -100,6 +100,14 @@ folders are off limits: these are short files that your team edits. The agents r
 | Documentation | `/document` | Diagrams, READMEs and runbooks, each statement traced to a file |
 | A plan and nothing else | `/plan` | Facts, questions and a numbered plan; no file of the project changes |
 
+## What is in the pack
+
+Every folder and file, with what it is for:
+
+![The folders and files of the pack](diagrams/pack-overview.svg)
+
+The same picture as an image file, for mails and slides: [pack-overview.png](diagrams/pack-overview.png).
+
 ## How OpenRewrite is used
 
 OpenRewrite is an open-source refactoring tool. A recipe makes one known change in every file where it applies: a new
