@@ -100,6 +100,81 @@ folders are off limits: these are short files that your team edits. The agents r
 | Documentation | `/document` | Diagrams, READMEs and runbooks, each statement traced to a file |
 | A plan and nothing else | `/plan` | Facts, questions and a numbered plan; no file of the project changes |
 
+## How OpenRewrite is used
+
+OpenRewrite is an open-source refactoring tool. A recipe makes one known change in every file where it applies: a new
+API in place of a removed one, `jakarta` in place of `javax`, a new version in a build file. It works on a model of the
+code that knows the types, so it finds uses that a text search misses, and it keeps the formatting of each file.
+
+The rule of the pack: what a recipe can change, the recipe changes. The model does the part that needs judgement.
+
+| Who | Does what |
+|---|---|
+| OpenRewrite | The change that is the same everywhere, in one run over the whole build |
+| The agent | Finds the recipe, reads the result, and fixes what the recipe left behind |
+| The scripts | Start the recipe, then compile and test |
+| You | Say go before the recipe is applied, and commit its change on its own |
+
+### The four parts that connect it
+
+- **`scripts/rewrite.sh`** runs a recipe without a change to your build files. On Gradle it adds the OpenRewrite plugin
+  from outside, through an init script; on Maven it calls the plugin by its coordinates. It is a dry run unless
+  `--apply` is given.
+- **`.github/RECIPES.md`** is a table from task to recipe: keywords, recipe id, artifact, licence. The agent finds its
+  row with one search. A recipe id never comes from the model's memory.
+- **`rewrite.yml`** holds eight bundles, so that an agent runs one name and does not reason about ten recipes: the Java
+  21 upgrade in a full and a minimal form, the Spring Boot 3 upgrade, the test stack (JUnit 4 to 5, Mockito, AssertJ),
+  one dependency version in every module, clean-up after a migration, logging hygiene, and security fixes that need a
+  subscription licence.
+- **`scripts/checkpoint.sh`** compiles and tests after the recipe, as after every other step.
+
+### A recipe run, step by step
+
+1. **Look up.** The agent searches `RECIPES.md` for the task, for example `java 21`. No row, or more than one, becomes a
+   question to you.
+2. **Dry run.** For example:
+
+   ```
+   scripts/rewrite.sh com.example.Java21UpgradeMinimal org.openrewrite.recipe:rewrite-migrate-java
+   ```
+
+   Nothing is changed. The patch goes to a file, and the agent reads the counts per module, not the patch.
+3. **Your go, then apply.** The same command with `--apply`. When nothing changed since the dry run, the patch is
+   applied without parsing the build a second time.
+4. **A commit for the recipe alone.** No manual edit goes into it, so a reviewer can tell the mechanical change from
+   the judged one.
+5. **The rest.** What no longer compiles is grouped by cause. The agent fixes one cause across all files, and each
+   cause gets its own check and its own commit.
+
+### Which commands use it
+
+| Command | Recipe step |
+|---|---|
+| `/upgrade-java`, `/upgrade-spring-boot` | The upgrade recipe for the target version, before any manual fix |
+| `/migrate` | The migration recipe, such as JUnit 4 to 5 or `javax` to `jakarta` |
+| `/fix-logs` | One pass of the logging bundle: placeholders instead of concatenation, causes attached, `System.out` to a logger |
+| `/fix-cves` | Only when the same version has to change in many modules |
+| `/fix-sast` | Only where a subscription licence for the security recipes exists |
+
+### Why it is done this way
+
+- A recipe gives the same result every time and costs no Copilot usage, however many files it changes.
+- The model does not type the same edit two hundred times, where a slip in one file is easy to miss.
+- The recipe commit is one mechanical change, so the review can go to the few manual fixes.
+
+### Settle three things before the first run
+
+- **Licences.** The core and the dependency recipes are Apache 2.0. The recipes for Java, Spring, testing and logging
+  are under the Moderne Source Available License, which allows running them on your own private code. The security
+  recipes need a subscription. Confirm this once with your legal contact.
+- **Supply.** New releases have not been published to Maven Central since August 2026. `rewrite.sh` uses the last
+  versions that are there; newer ones need the vendor's repository behind your mirror.
+- **The whole build.** OpenRewrite parses the whole build and needs every dependency to resolve. One that does not
+  resolve reduces what the recipes find, without an error. The run asks for at least 4 GB of memory.
+
+The details are in the [technical guide](TECHNICAL-GUIDE.md#7-where-openrewrite-fits), section 7, and in the
+[README](../README.md) under "OpenRewrite supply and licensing".
+
 ## Questions you may have
 
 **Why not just ask Copilot directly?** For a small question, do. For maintenance work the difference is the procedure:
