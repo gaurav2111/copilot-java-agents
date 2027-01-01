@@ -15,7 +15,7 @@
   <text x="398" y="129" font-size="12.5" fill="#475569">always on: keep it under 60 lines</text>
   <rect x="842" y="88" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
   <text x="854" y="110" font-size="13" fill="#1e293b">ask the chat which commands it was given</text>
-  <text x="854" y="129" font-size="12.5" fill="#475569">TESTING.md, row 3</text>
+  <text x="854" y="129" font-size="12.5" fill="#475569">they are in the always-on file</text>
   <path d="M370 114 L386 114" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
   <path d="M826 114 L842 114" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
   <rect x="30" y="148" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
@@ -35,7 +35,7 @@
   <text x="398" y="249" font-size="12.5" fill="#475569">read once per run by every agent</text>
   <rect x="842" y="208" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
   <text x="854" y="230" font-size="13" fill="#1e293b">one prompt per agent</text>
-  <text x="854" y="249" font-size="12.5" fill="#475569">TESTING.md, stage 3</text>
+  <text x="854" y="249" font-size="12.5" fill="#475569">on a test project</text>
   <path d="M370 234 L386 234" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
   <path d="M826 234 L842 234" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
   <rect x="30" y="268" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
@@ -44,7 +44,7 @@
   <text x="398" y="290" font-size="13" fill="#1e293b">steps: .github/prompts/&lt;name&gt;.prompt.md</text>
   <text x="398" y="309" font-size="12.5" fill="#475569">shared rules: .github/agents/&lt;name&gt;.agent.md</text>
   <rect x="842" y="268" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-  <text x="854" y="290" font-size="13" fill="#1e293b">run the prompt on examples/sample-app</text>
+  <text x="854" y="290" font-size="13" fill="#1e293b">run the prompt on a test project</text>
   <text x="854" y="309" font-size="12.5" fill="#475569">and watch the five checks</text>
   <path d="M370 294 L386 294" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
   <path d="M826 294 L842 294" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
@@ -52,7 +52,7 @@
   <text x="42" y="359" font-size="13.5" fill="#1e293b" font-weight="700">A new command</text>
   <rect x="386" y="328" width="440" height="52" rx="6" ry="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
   <text x="398" y="350" font-size="13" fill="#1e293b">.github/prompts/&lt;name&gt;.prompt.md</text>
-  <text x="398" y="369" font-size="12.5" fill="#475569">and its entry in PROMPTS.md and in TESTING.md, row 2</text>
+  <text x="398" y="369" font-size="12.5" fill="#475569">and its entry in PROMPTS.md</text>
   <rect x="842" y="328" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
   <text x="854" y="350" font-size="13" fill="#1e293b">type / in the chat</text>
   <text x="854" y="369" font-size="12.5" fill="#475569">scripts/plugin-probe.sh names</text>
@@ -74,7 +74,7 @@
   <text x="398" y="470" font-size="13" fill="#1e293b">a script in scripts/</text>
   <text x="398" y="489" font-size="12.5" fill="#475569">and its line in README.md and in PROMPTS.md</text>
   <rect x="842" y="448" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
-  <text x="854" y="470" font-size="13" fill="#1e293b">run it on examples/sample-app</text>
+  <text x="854" y="470" font-size="13" fill="#1e293b">run it on a test project</text>
   <text x="854" y="489" font-size="12.5" fill="#475569">bash 3.2 and Git Bash; then setup-check.sh</text>
   <path d="M370 474 L386 474" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
   <path d="M826 474 L842 474" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
@@ -85,7 +85,7 @@
   <text x="398" y="549" font-size="12.5" fill="#475569">and a row in .github/RECIPES.md</text>
   <rect x="842" y="508" width="368" height="52" rx="6" ry="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
   <text x="854" y="530" font-size="13" fill="#1e293b">scripts/rewrite.sh &lt;bundle&gt; &lt;artifact&gt;</text>
-  <text x="854" y="549" font-size="12.5" fill="#475569">dry run first, on the sample project</text>
+  <text x="854" y="549" font-size="12.5" fill="#475569">dry run first, on a test project</text>
   <path d="M370 534 L386 534" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
   <path d="M826 534 L842 534" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
   <rect x="30" y="568" width="340" height="52" rx="6" ry="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
@@ -110,5 +110,5 @@
   <path d="M826 654 L842 654" fill="none" stroke="#475569" stroke-width="1.4" marker-end="url(#a)"/>
   <rect x="30" y="694" width="1180" height="58" rx="8" ry="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
   <text x="620" y="718" text-anchor="middle" font-size="14" fill="#1e293b" font-weight="700">After any change</text>
-  <text x="620" y="738" text-anchor="middle" font-size="13" fill="#475569">copy the changed files into examples/sample-app, run bash scripts/setup-check.sh there, then the rows of TESTING.md that the change touches</text>
+  <text x="620" y="738" text-anchor="middle" font-size="13" fill="#475569">copy the changed files into a test project, run bash scripts/setup-check.sh there, then the prompts that the change touches</text>
 </svg>

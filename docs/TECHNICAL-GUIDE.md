@@ -11,7 +11,7 @@ Related documents:
 - `WINDOWS-CHECKLIST.md`: a first trial on a Windows laptop, step by step, with a result sheet.
 - `../README.md`: set-up per repository, OpenRewrite supply and licences, what each Copilot client supports.
 - `../PROMPTS.md`: every prompt with the line to type and the commands it runs.
-- `../TESTING.md`: what to expect from each prompt on the sample project.
+- `../START-HERE.md`: the first steps in your own repository.
 
 ## Contents
 
@@ -74,9 +74,8 @@ carries only what it needs and each rule lives in one place.
 | Recipe bundles | `rewrite.yml` | 8 bundles | When `scripts/rewrite.sh` is given a bundle name | Your choice of OpenRewrite recipes under one name |
 | Working folder | `.agent-work/<date>-<task>/` | 4 files per task | Created by the first call of a run | The task's memory: facts, decisions, plan, issues |
 
-Also in this repository, and not copied into an application: `examples/sample-app/` (a small Gradle build with the pack
-installed and a planted flaw for each kind of task), `examples/test-support/` (three Java templates for integration
-tests) and the documents.
+`.github/test-support/` holds three Java templates for integration tests, which the agent adapts to a module. The
+documents are not copied into an application.
 
 ![What is in the pack, and who reads what](diagrams/pack-anatomy.svg)
 
@@ -348,7 +347,7 @@ application's build files.
 separate compile, test and check calls at a commit point. Each call that is saved is one fewer resend of the whole
 chat.
 
-What `preflight.sh` prints for the sample project, after `== setup`, `== unfinished` and `== rules`:
+What `preflight.sh` prints for a small project, after `== setup`, `== unfinished` and `== rules`:
 
 ```
 == build
@@ -470,7 +469,7 @@ Three things to settle before the first run, with the details in `../README.md`:
    BOM manages: the first release of its direct parent that ships a fixed child.
 
 The row format is `artifact | CVEs | severity | resolved | BOM manages | fix | delta: policy | verdict`. Two of the four
-rows of `scripts/cve-flow.sh xray-sample.json --module order-service --min-severity High` on the sample project:
+rows of `scripts/cve-flow.sh <report.json> --module order-service --min-severity High` on a small project:
 
 ```
 org.bouncycastle:bcpkix-jdk18on | CVE-2024-30172 | High | 1.77 | not managed | 1.78 | direct minor: ask | not managed by any declared BOM: bump directly in the catalog to 1.78
@@ -580,7 +579,7 @@ OrderService  test: OrderServiceTest.java (2 tests)
 legend: blank = spaces only and tab only
 ```
 
-That is the output for the sample project, shortened to two of the five method lines and one of the sixteen legend
+That is the output for a small module, shortened to two of the five method lines and one of the sixteen legend
 lines.
 
 The keys come from `.github/TEST-CASES.md`: for a `String` they are `null`, `empty`, `blank`, `single`, `long`, `trim`,
@@ -730,7 +729,7 @@ the `upgrader` for what remains.
 
 ### What the model has to read
 
-Measured on 2026-12-26 on a copy of `examples/sample-app` (three modules, two tests), JDK 21, Gradle 8.14.2, offline,
+Measured on 2026-12-26 on a small test project (three modules, two tests), JDK 21, Gradle 8.14.2, offline,
 with a running Gradle daemon. Each pair was run three times with the same sizes.
 
 | What has to be known | Raw material | Script | Lines | Bytes | Smaller by |
@@ -739,7 +738,7 @@ with a running Gradle daemon. Each pair was run three times with the same sizes.
 | A test run that passes | the Gradle output | `test-summary.sh order-service` | 23 to 1 | 1,023 to 77 | 13 times |
 | A test run with one failure | the Gradle output | `test-summary.sh order-service` | 39 to 3 | 1,607 to 246 | 6.5 times |
 | Where a library version comes from | the dependency tree of one module | `dep-path.sh org.yaml:snakeyaml` | 102 to 16 | 6,293 to 1,264 | 5.0 times |
-| Scanner findings for one module | the report and the dependency tree | `cve-flow.sh xray-sample.json --module order-service` | 254 to 21 | 9,851 to 2,997 | 3.3 times |
+| Scanner findings for one module | the report and the dependency tree | `cve-flow.sh <report.json> --module order-service` | 254 to 21 | 9,851 to 2,997 | 3.3 times |
 | One compile error | the Gradle output | `compile-errors.sh order-service` | 30 to 7 | 1,230 to 368 | 3.3 times |
 | The build facts at the start | six build files | `preflight.sh order-service` | 72 to 25 | 3,159 to 1,470 | 2.1 times |
 
@@ -747,7 +746,7 @@ with a running Gradle daemon. Each pair was run three times with the same sizes.
 
 Read these with their limits:
 
-- The sample is small, so the raw side is small. On a real service the raw side grows and most script outputs are
+- The test project is small, so the raw side is small. On a real service the raw side grows and most script outputs are
   capped, but that has not been measured.
 - Against Gradle's own targeted report (`dependencyInsight`, 1,478 bytes) `dep-path.sh` is only 1.2 times smaller.
   What it adds there is content: the line of the version catalog and what manages the version.
@@ -762,7 +761,7 @@ Read these with their limits:
 | `preflight.sh order-service` | 0.01 | Reads files only |
 | `checkpoint.sh order-service` | 2.2 | After deleting the module's build folder: compile and test |
 | the same, nothing changed | 1.1 | Two Gradle calls that find everything up to date |
-| `cve-flow.sh xray-sample.json --module order-service` | 3.4, then 2.1 | The first run in a fresh copy compiles the three Java tools. No repository request in either: all answers were on disk |
+| `cve-flow.sh <report.json> --module order-service` | 3.4, then 2.1 | The first run in a fresh copy compiles the three Java tools. No repository request in either: all answers were on disk |
 | `hooks-selftest.sh` | 6.5 | 201 PASS lines |
 | `setup-check.sh --quick` | 14 | Includes the hook self-test |
 | `LogAudit.java`, `TestMatrix.java` | 0.5 each | No build tool |
@@ -784,7 +783,7 @@ Counted with `wc -w` on the files as shipped:
 | A policy, where the task reads one | 617 (logging), 973 (integration tests), or the last two sections of the test catalogue, 294 |
 | A path instruction file, when a matching file is touched | 168 to 310 each |
 
-The seven agent files together are 47,471 characters. At commit `5623c55` they were 73,231: the difference is the
+The seven agent files together are 47,471 characters. In an earlier version they were 73,231: the difference is the
 rules that moved into the protocol and the tables that moved into `RECIPES.md` and `DOC-FORMATS.md`, where one row is
 read instead of the whole table on every call.
 
@@ -794,8 +793,6 @@ read instead of the whole table on every call.
 - The time a whole task takes with and without the pack.
 - Anything on Windows, on Maven, or on a build of realistic size.
 - A first vulnerability triage on a machine with an empty cache, which needs the artifact repository.
-- The figures quoted in `OVERVIEW.md` for a logging clean-up and a controller test run come from trial runs on the
-  sample project whose raw output was not kept.
 
 To measure on your own project, compare the two sides directly, for example:
 
@@ -811,18 +808,18 @@ bash -c "./gradlew --offline :<module>:dependencies --configuration runtimeClass
 
 | You want to | Change | Then check |
 |---|---|---|
-| Add a fact or a command every task needs | `.github/copilot-instructions.md`. It is sent with every request, so it stays under 60 lines | Ask the chat which commands it was given (`../TESTING.md`, stage 1) |
+| Add a fact or a command every task needs | `.github/copilot-instructions.md`. It is sent with every request, so it stays under 60 lines | Ask the chat which commands it was given |
 | Set a boundary or a habit for your team | A list line in `.github/AGENT-RULES.md`: `- path:`, `- command:`, `- never:`, `- always:`, `- cve-delta:`, `- gates:` | `bash scripts/setup-check.sh` (row "team rules readable"); `bash scripts/preflight.sh` prints the active lines |
-| Change how all agents work | `.github/AGENT-PROTOCOL.md` | One prompt per agent on the sample project |
-| Change the steps of one task | Its prompt file. Rules that several prompts of an agent share are in the agent file | Run the prompt on `examples/sample-app` |
-| Add a command | A new `.github/prompts/<name>.prompt.md`, an entry in `../PROMPTS.md` and in the prompt list of `../TESTING.md` | Type `/` in the chat; `bash scripts/plugin-probe.sh names` lists its arguments |
+| Change how all agents work | `.github/AGENT-PROTOCOL.md` | One prompt per agent on a test project |
+| Change the steps of one task | Its prompt file. Rules that several prompts of an agent share are in the agent file | Run the prompt on a test project |
+| Add a command | A new `.github/prompts/<name>.prompt.md`, an entry in `../PROMPTS.md` | Type `/` in the chat; `bash scripts/plugin-probe.sh names` lists its arguments |
 | Add optional help with a question | First step C7 of `WINDOWS-CHECKLIST.md`: are all four answers yes for your plugin version? Then a folder in `.github/skills/` with a `SKILL.md`: `name` as the folder and `description` in the header, then the steps and a fixed line at the start of the answer. No stop, rule or check: the model decides whether it loads a skill | Ask one question that fits and one that does not, each in a new chat; that line shows whether the skill was used |
 | Add a rule for one kind of file | A new `.github/instructions/<name>.instructions.md` with an `applyTo` glob | `bash scripts/plugin-probe.sh start` shows what your plugin version does with `applyTo` |
 | Have the guard deny something | For your repository: a `- path:` or `- command:` line. For the pack: a `rule` line in `guard.sh` and a case in `scripts/hooks-selftest.sh` | `bash scripts/hooks-selftest.sh` must end with `HOOK SELFTEST: all PASS` |
-| Make a mechanical change repeatable | A bundle in `rewrite.yml` and a row in `.github/RECIPES.md` | `scripts/rewrite.sh <bundle> <artifact>`, dry run, on the sample project |
+| Make a mechanical change repeatable | A bundle in `rewrite.yml` and a row in `.github/RECIPES.md` | `scripts/rewrite.sh <bundle> <artifact>`, dry run, on a test project |
 | Add a documentation format | A `## <Format>` section in `.github/DOC-FORMATS.md` | `/document <subject> \| <format>` |
 | Add or change a test case key | `.github/TEST-CASES.md` and `scripts/TestMatrix.java` (see below) | `java scripts/TestMatrix.java <module> <Class>`: the key shows in the rows and in the legend |
-| Add a fact or a check | A script in `scripts/`, its line in `../README.md` and in `../PROMPTS.md` | Run it on the sample project, then `bash scripts/setup-check.sh` |
+| Add a fact or a check | A script in `scripts/`, its line in `../README.md` and in `../PROMPTS.md` | Run it on a test project, then `bash scripts/setup-check.sh` |
 
 ### A prompt file
 
@@ -896,26 +893,14 @@ not part of the before and after counts.
 ### Testing a change
 
 1. `bash scripts/hooks-selftest.sh`, when the guard or `hooks.json` changed.
-2. Copy the change into the sample project (next heading) and run `bash scripts/setup-check.sh` there. It ends with
-   `== PASS ...` or `== PASS WITH WARNINGS ...` and writes `SETUP-REPORT.md`.
-3. Run the scripts the change touches on the sample project and compare their output with the lines in
-   `../TESTING.md`, stage 2.
-4. Run the prompts the change touches in the IDE, on the sample project (`../TESTING.md`, stage 3), and watch five
-   things: the first call is the preflight, the agent stops at G1 and at G2, it runs no git write and no download,
-   every fact has a source, and each commit point is one checkpoint call.
+2. Copy the change into a test project, best a small copy of one of your own with a known flaw per kind of task, and run
+   `bash scripts/setup-check.sh` there. It ends with `== PASS ...` or `== PASS WITH WARNINGS ...` and writes
+   `SETUP-REPORT.md`.
+3. Run the scripts the change touches there, before and after the change, and compare their output.
+4. Run the prompts the change touches in the IDE, on the same project, and watch five things: the first call is the
+   preflight, the agent stops at G1 and at G2, it runs no git write and no download, every fact has a source, and each
+   commit point is one checkpoint call.
 5. After a plugin update: `bash scripts/hook-verdict.sh` and `bash scripts/plugin-probe.sh`.
-
-### Keeping the sample project in step
-
-`examples/sample-app/` carries its own copy of the pack. After a change, from the repository root:
-
-```
-rsync -rcpt --delete .github/ examples/sample-app/.github/
-rsync -rcpt --delete scripts/ examples/sample-app/scripts/
-cp -p rewrite.yml PROMPTS.md examples/sample-app/
-```
-
-`diff -rq .github examples/sample-app/.github` and the same for `scripts` then print nothing.
 
 ### Updating an application repository
 
@@ -926,7 +911,7 @@ pack", lists both.
 
 ## 15. Limits and open points
 
-- **Tested on macOS with Gradle and on the sample project.** Windows with Git Bash, a real service and the IDE are the
+- **Tested on macOS with Gradle and on a small test project.** Windows with Git Bash, a real service and the IDE are the
   subject of `WINDOWS-CHECKLIST.md`. The scripts detect Maven, but no script has been run on a real Maven build yet. The
   Maven side of the dependency scripts has only been run against a stand-in that prints Maven's output format.
 - **Plugin versions.** In the IntelliJ plugin, prompt files, skills and hooks are previews before 1.10.0. What a version does

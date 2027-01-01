@@ -73,6 +73,6 @@
   <text x="751.975" y="587" font-size="12.5" fill="#475569">1,470</text>
   <text x="1210" y="577" text-anchor="end" font-size="14" fill="#1e293b" font-weight="700">2.1 times smaller</text>
   <path d="M30 610 L1210 610" stroke="#e2e8f0" stroke-width="1"/>
-  <text x="620" y="640" text-anchor="middle" font-size="13" fill="#475569">Measured on the sample project of this repository (3 modules, 2 tests), 2026-12-26. Sizes are bytes, not tokens; no token count was taken.</text>
+  <text x="620" y="640" text-anchor="middle" font-size="13" fill="#475569">Measured on a small test project (3 modules, 2 tests), 2026-12-26. Sizes are bytes, not tokens; no token count was taken.</text>
   <text x="620" y="662" text-anchor="middle" font-size="13" fill="#1e293b" font-style="italic">The scripts do not make a build faster: where one starts the build tool, it is the same call as the raw command. What shrinks is what has to be read.</text>
 </svg>

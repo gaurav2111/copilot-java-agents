@@ -40,7 +40,7 @@ forms in one run.
 How it is started. Both entries of `hooks.json`, `bash` and `powershell`, start the same bash script, so there is one set
 of rules on every platform. The `powershell` entry ends with `exit $LASTEXITCODE`, because PowerShell would otherwise
 report the status 2 of a denial as 1. `bash` must be on the PATH of the IDE. Git for Windows brings it in its `bin` folder,
-and a default installation puts only the `cmd` folder on the PATH: `TESTING.md`, "Before you start", has the check.
+and a default installation puts only the `cmd` folder on the PATH: step A5 of `WINDOWS-CHECKLIST.md` has the check.
 
 What it writes. `build/hooks.log` gets one line for every call, allowed or denied, so a silent run is distinguishable from
 a hook that never ran: date, time, `preToolUse(guard)`, `[sh]` or `[sh-via-powershell]` for the entry it was started from,

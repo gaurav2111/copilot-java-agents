@@ -5,9 +5,6 @@ questions in this order: do the scripts run here, what does this plugin version 
 agent behave as designed. Every step ends in a word, a number or a PASS/FAIL line to write on the result sheet at the
 end, so the outcome can be told to someone else without copying anything off the machine.
 
-The steps are the short run of `TESTING.md` with the Windows details and the note-taking added. `TESTING.md` has the
-longer tables with every expected result.
-
 | Part | What it checks | Needs Copilot | Time |
 |---|---|---|---|
 | A | The pack is in place and the machine is ready | no | 15 min |

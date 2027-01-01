@@ -22,7 +22,7 @@ Do this, in order, and stop where it says:
    - Tell me which connection values are missing (`TEST_DB_URL`, `TEST_DB_USER`, `TEST_DB_PASSWORD`, `PUBSUB_EMULATOR_HOST`) and which hosts do not answer. I set them; you never write them.
    WAIT.
 5. **G2**, the plan:
-   - The base class `AbstractIntegrationTest` for the module, by policy section 6: from `examples/test-support/`, adapted to the module's package and dialect, with only the helpers the answers need.
+   - The base class `AbstractIntegrationTest` for the module, by policy section 6: from `.github/test-support/`, adapted to the module's package and dialect, with only the helpers the answers need.
    - The test profile entries that are not connection values. Any test dependency to add is a question, not an edit.
    - One `<Flow>IT` per flow with the checklist keys it will cover (policy section 7: `happy validation downstream auth replay cleanup`) and the keys that do not apply, with the reason. Each flow is its own COMMIT POINT.
    WAIT.

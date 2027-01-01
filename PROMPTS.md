@@ -42,7 +42,8 @@ scripts/checkpoint.sh order-service [flags]             # every commit point: co
 scripts/preflight.sh --report .agent-work/<folder>      # last call: the four work files, for the report
 ```
 
-The "Runs" blocks below list what each prompt adds to these.
+The "Runs" blocks below list what each prompt adds to these. `order-service`, `OrderService` and `PricingEngine` stand for
+a module and classes of your own project.
 
 ---
 
@@ -225,7 +226,7 @@ scripts/checkpoint.sh order-service --tests '*IT'                # the module's 
 ```
 Before it can run anything you set `TEST_DB_URL`, `TEST_DB_USER`, `TEST_DB_PASSWORD` and start the emulator
 (`gcloud beta emulators pubsub start --host-port=localhost:8085`). Policy and options: `.github/INTEGRATION-TEST-POLICY.md`;
-helper templates the agent adapts: `examples/test-support/`.
+helper templates the agent adapts: `.github/test-support/`.
 
 ## /add-logs
 Adds the logs a class, package or flow is missing under the logging policy. Never changes behaviour.

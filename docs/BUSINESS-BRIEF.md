@@ -134,9 +134,9 @@ A test that shows a real bug stays, switched off and labelled with the bug, and 
 
 ## 7. What has been measured
 
-Measured on 2026-12-26 on the sample project that ships with the pack (three modules, two tests), on one developer
-machine. The figures compare what the language model would have to read without a tool with what the tool prints. They
-are sizes in bytes. No token count was taken: the plugin version at hand shows none.
+Measured on 2026-12-26 on a small test project (three modules, two tests), on one developer machine. The figures
+compare what the language model would have to read without a tool with what the tool prints. They are sizes in bytes.
+No token count was taken: the plugin version at hand shows none.
 
 | What has to be known | Raw material | Printed by the tool | Smaller by |
 |---|---|---|---|
@@ -154,9 +154,9 @@ What else was measured on the same day:
 
 - **The start of a task** is one tool call of about a hundredth of a second. It replaces reading six build files, and
   each of the 17 facts it printed names the file and line it came from.
-- **The check at a commit point** is one call: 2.2 seconds to compile and test the sample module from scratch, 1.1
+- **The check at a commit point** is one call: 2.2 seconds to compile and test one small module from scratch, 1.1
   seconds when nothing had changed.
-- **The vulnerability table** for the sample report took 3.4 seconds in a fresh copy of the project and 2.1 seconds
+- **The vulnerability table** for a report with a few findings took 3.4 seconds in a fresh copy of the project and 2.1 seconds
   when repeated. Neither run asked the artifact repository anything: every answer came from the copy an earlier run
   had left on the machine. A first run on a new machine needs the repository and was not timed.
 - **The guard** is replayed against 190 known actions, 129 that must be denied and 61 that must pass, in about 6.5
@@ -167,14 +167,12 @@ What else was measured on the same day:
 
 How to read these figures:
 
-- They are small because the sample project is small. On a real service the raw side grows, while most tool outputs
+- They are small because the test project is small. On a real service the raw side grows, while most tool outputs
   are capped. How far the gap widens on your code has not been measured.
 - The tools do not make a build faster. Where a tool starts the build, it is the same build call a developer would
   run. What shrinks is the reading, and with usage-based billing the reading is the cost.
 - Not measured so far: the time a whole task takes with and without the pack, the usage a task consumes, and anything
   on Windows, on Maven or on a large code base. Section 11 proposes a first trial that produces those figures.
-- Other documents of the pack quote results of earlier trial runs on the sample project, such as a logging clean-up
-  that went from nine statements to six. Their raw output was not kept, so read them as illustrations.
 
 ## 8. How control is kept
 
@@ -216,7 +214,7 @@ How to read these figures:
 - Many rules are instructions to the language model: stop at a gate, ask instead of deciding, keep to the task. A model
   usually follows them, and the commit points are there so that a person sees it when one is missed.
 - The scripts need `bash`. On Windows that is the one that comes with Git for Windows.
-- Everything so far was run on macOS with Gradle and on the sample project. Windows, Maven and a real service are what
+- Everything so far was run on macOS with Gradle and on a small test project. Windows, Maven and a real service are what
   the first trial is for.
 - The tools that analyse log statements and test cases work on text patterns, not on a compiler. Their output is a
   hint that the agent confirms by reading the code.

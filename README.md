@@ -1,7 +1,7 @@
 # Copilot agents for Java maintenance
 
-**New here?** Begin with [START-HERE.md](START-HERE.md): what the pack does, a try-out on the sample project in about
-ten minutes, how to put it into your own repository, and which document to read next.
+**New here?** Begin with [START-HERE.md](START-HERE.md): what the pack does, how to put it into your own repository, and
+which document to read next.
 
 Drop-in `.github/` customisation for GitHub Copilot (IntelliJ / VS Code / coding agent) covering Java version
 upgrades, framework upgrades and migrations, vulnerability fixes, test coverage work, and documentation. **Gradle is the
@@ -33,6 +33,7 @@ default**; the same scripts and agents work on Maven repositories (the scripts d
     docs-writer.agent.md       diagrams (Mermaid), READMEs, API reference, runbooks, Javadoc, ADRs
     log-engineer.agent.md      /add-logs: missing boundary and event logs; /fix-logs: noise, levels, PII, message refactor, config
   prompts/                     slash commands that name the agent and carry per-run inputs
+  test-support/                three Java templates for integration tests; the agent adapts them, nothing compiles them here
   skills/dependency-origin/    SKILL.md, on trial: where a library and its version come from; Copilot may load it by itself
   hooks/
     hooks.json + guard.sh      preToolUse: denies git commands that change the repository, installs/downloads, publish/deploy,
@@ -114,7 +115,7 @@ carries only what it needs, and so that rules live in one place each.
 | `.github/LOGGING-POLICY.md` | read by the log-engineer on every run | What each level means, where a log belongs, what is never logged, structured format, framework levels in production, price per GB of the sink | Fill in the sink and price; list the messages alerts depend on. The agent applies it as written and records disagreements in `issues.md`. |
 | `.github/hooks/hooks.json` + `guard.sh` | before every tool call an agent makes | A check outside the model: the guard denies git writes, installs and downloads, publish and deploy, force pushes, and the team's path and command boundaries. A Copilot client that obeys the denial does not run the call, whatever the prompt says | It runs by itself. Test once what your client does with a denial: `scripts/hook-verdict.sh start`, three lines in the chat, `scripts/hook-verdict.sh`. Do not test with `git push --force`: an agent that follows its rules refuses that by itself, and then nothing reaches the hook. |
 | `scripts/*` | when an agent (or you) runs them | Turn big outputs into small tables: compile errors only, test counts and failing names, how a dependency reaches the build, coverage gaps ranked, CVE triage, JDK compatibility, OpenRewrite dry runs | Run them from the repository root. They work on Gradle and Maven and detect which one you have. |
-| `rewrite.yml` | when `scripts/rewrite.sh` is given a bundle name | OpenRewrite recipe bundles with your organisation's choices baked in, so an agent runs one name instead of reasoning about ten recipes | Rename the `com.example` prefix. Add a bundle when a migration recurs. Dry-run every bundle on the example project before CI uses it. |
+| `rewrite.yml` | when `scripts/rewrite.sh` is given a bundle name | OpenRewrite recipe bundles with your organisation's choices baked in, so an agent runs one name instead of reasoning about ten recipes | Rename the `com.example` prefix. Add a bundle when a migration recurs. Dry-run every bundle on a test project before CI uses it. |
 | `scripts/setup-check.sh` and `/setup` | once after copying the pack, and after any build-file change | Validates every prerequisite and the core scripts against this repository, writes `SETUP-REPORT.md`, proposes the stack block | Run it first. Agents refuse to start without a passing, current report. |
 
 ### A task, end to end
@@ -139,17 +140,16 @@ carries only what it needs, and so that rules live in one place each.
 
 ## Testing the pack
 
-`TESTING.md` is the step-by-step checklist for IntelliJ (a short run of sixteen steps, then stages 0 to 4 with the expected result per step). The sibling folder
-`examples/sample-app/` is a throwaway Gradle multi-project with the pack installed and every flaw the agents target: Java 17
-bytecode without a toolchain, Spring Boot 2.7.18, five CVE findings in `findings.csv`, a `javax.annotation` import, a
-JUnit 4 + Hamcrest module, and an untested `PricingEngine`. All Stage 2 scripts have been run against it successfully.
+`scripts/setup-check.sh` runs the core scripts against your repository, and `scripts/hooks-selftest.sh` tests the guard.
+`docs/WINDOWS-CHECKLIST.md` goes on from there, step by step: what your plugin version does with the files, then one
+prompt per agent, each with the result to expect.
 
 ## Setup (per repository)
 
 0. Run `scripts/setup-check.sh` (or `/setup` in Copilot) after copying the pack. It validates every prerequisite and
    the core scripts against the repository, writes `SETUP-REPORT.md`, and proposes the stack block. Agents refuse to start
    a task until a passing, current report exists. Rerun it after any build-file change; it is the pack's regression test.
-1. Copy `.github/`, `rewrite.yml`, `scripts/` to the repo root. On macOS and Linux: `chmod +x scripts/*.sh`. On Windows the agents start every script as `bash scripts/<name>.sh`, which works from PowerShell and cmd once the `bin` folder of Git for Windows is on the PATH (a default installation adds only its `cmd` folder; the check is in `TESTING.md`, "Before you start"); the Java tools run anywhere. `hooks.json` starts the guard through `bash` on every platform. The guard logs every call it sees to `build/hooks.log` and every denial to `build/hooks-denied.log`; whether your plugin version obeys the denial is the test in `docs/COPILOT-SETTINGS.md` section 3, which also lists the plugin approval settings that put the same rules in front of the developer on each machine.
+1. Copy `.github/`, `rewrite.yml`, `scripts/` to the repo root. On macOS and Linux: `chmod +x scripts/*.sh`. On Windows the agents start every script as `bash scripts/<name>.sh`, which works from PowerShell and cmd once the `bin` folder of Git for Windows is on the PATH (a default installation adds only its `cmd` folder; the check is step A5 of `docs/WINDOWS-CHECKLIST.md`); the Java tools run anywhere. `hooks.json` starts the guard through `bash` on every platform. The guard logs every call it sees to `build/hooks.log` and every denial to `build/hooks-denied.log`; whether your plugin version obeys the denial is the test in `docs/COPILOT-SETTINGS.md` section 3, which also lists the plugin approval settings that put the same rules in front of the developer on each machine.
 2. Fill the "Stack (FILL IN per repository)" block in `copilot-instructions.md`: Java and framework versions, project map, test stack. Replace `com.example` in `rewrite.yml` and the agents with your own group id.
 3. Gradle prerequisites the scripts assume: wrapper present, JaCoCo XML report enabled (`tasks.jacocoTestReport { reports { xml.required = true } }`), integration tests in an `integrationTest` task if you have them, versions in `gradle/libs.versions.toml`. Maven: wrapper, JaCoCo plugin with `report` goal, failsafe for `*IT`.
 4. Pin OpenRewrite versions via `REWRITE_PLUGIN_VERSION` / `REWRITE_RECIPE_VERSION` (defaults are the last public versions, see table below). The Gradle path uses `scripts/rewrite-init.gradle`, which must not collide with an existing `org.openrewrite.rewrite` plugin application in the build.
@@ -345,8 +345,8 @@ need a hand:
   hooks run. Restart the IDE after a change in that folder.
 - **New files.** `.github/RECIPES.md`, `.github/DOC-FORMATS.md`, `scripts/preflight.sh`, `scripts/checkpoint.sh`,
   `scripts/hook-verdict.sh`, `scripts/plugin-probe.sh`, `scripts/deps-init.gradle`, `scripts/test-init.gradle`,
-  `docs/CVE-MANUAL-STEPS.md`, the trial skill `.github/skills/dependency-origin/SKILL.md`, and a `.gitattributes` in
-  `scripts/` and `.github/hooks/` that keeps the shell files on LF line endings on Windows. The start script of an
+  `docs/CVE-MANUAL-STEPS.md`, the templates in `.github/test-support/`, the trial skill
+  `.github/skills/dependency-origin/SKILL.md`, and a `.gitattributes` in `scripts/` and `.github/hooks/` that keeps the shell files on LF line endings on Windows. The start script of an
   application needs the same, `gradlew text eol=lf` (Maven: `mvnw text eol=lf`) in its own `.gitattributes`; the setup
   check and every script that starts a build say so when they find Windows line endings there. An agent file without the
   new scripts beside it stops at its first call.

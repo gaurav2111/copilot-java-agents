@@ -36,7 +36,7 @@ system a flow touches it asks one numbered question at G1, with the options from
 - Started by the developer: `gcloud beta emulators pubsub start --host-port=localhost:8085`. The test profile sets
   `spring.cloud.gcp.pubsub.emulator-host=${PUBSUB_EMULATOR_HOST:localhost:8085}` and no credentials; the agent checks the
   port answers and asks the developer to start the emulator when it does not.
-- `PubSubTestSupport` (template in `examples/test-support/`): creates the topics and subscriptions a test needs if they
+- `PubSubTestSupport` (template in `.github/test-support/`): creates the topics and subscriptions a test needs if they
   are missing, purges a subscription before each test (seek to now, pull-and-ack fallback), publishes, pulls with a
   timeout for assertions, and deletes what the class created. Names carry the run id so two developers on one emulator
   do not collide.
@@ -55,7 +55,7 @@ project id, bucket, topic or credential.
 
 ## 6. One base class per module
 
-`AbstractIntegrationTest` (template in `examples/test-support/`): `@SpringBootTest`, `@ActiveProfiles("test")`, the run
+`AbstractIntegrationTest` (template in `.github/test-support/`): `@SpringBootTest`, `@ActiveProfiles("test")`, the run
 id, the helpers as beans, the emulator host from the environment. Written once after a go, reused by every IT in the
 module, so the Spring context is built once per configuration. Each IT is `<Flow>IT`, in the module's integration
 source set or `integrationTest` task (Maven: failsafe), and passes in any order and in parallel with the others.

@@ -1,2 +1,0 @@
-# bash fails on CR LF line endings: keep these files LF on every platform, whatever core.autocrlf says.
-*.sh text eol=lf
