@@ -1,8 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="2062" viewBox="0 0 1120 2062" role="img" aria-label="Java maintenance agents for GitHub Copilot: the folders and files of the pack">
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1910" viewBox="0 0 1120 1910" role="img" aria-label="Java Modernization Agent Version 2: the folders and files of the pack">
 <style>text{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif}.m{font-family:Consolas,'SF Mono',Menlo,'Liberation Mono',monospace}.b{font-weight:600}</style>
-<rect width="1120" height="2062" fill="#ffffff"/>
-<text x="40" y="62" font-size="27" fill="#1f2328" class="b">Java maintenance agents for GitHub Copilot</text>
-<text x="1080" y="62" font-size="14" fill="#59636e" text-anchor="end">Version 2</text>
+<rect width="1120" height="1910" fill="#ffffff"/>
+<text x="40" y="62" font-size="27" fill="#1f2328" class="b">Java Modernization Agent Version 2</text>
 <text x="40" y="88" font-size="15" fill="#59636e">What is in the pack: every folder and file, and what it is for</text>
 <line x1="40" y1="106" x2="1080" y2="106" stroke="#0a3069" stroke-width="2"/>
 <text x="40" y="154" font-size="30" fill="#0a3069" class="b">7</text>
@@ -227,17 +226,4 @@
 <text x="648" y="1840" font-size="12.5" fill="#1f2328" class="m">COPILOT-SETTINGS.md</text>
 <text x="810.9" y="1840" font-size="12.5" fill="#1f2328" class="m">CVE-MANUAL-STEPS.md</text>
 <text x="648" y="1860" font-size="12.5" fill="#1f2328" class="m">MCP-SETUP.md</text>
-<text x="757.5" y="1860" font-size="12.5" fill="#1f2328" class="m">diagrams/ (13 files)</text>
-<line x1="40" y1="1906" x2="1080" y2="1906" stroke="#0a3069" stroke-width="2"/>
-<text x="40" y="1940" font-size="16" fill="#1f2328" class="b">To start</text>
-<text x="40" y="1974" font-size="20" fill="#0a3069" class="b">1</text>
-<text x="64" y="1972" font-size="14" fill="#1f2328">Copy .github/, scripts/ and rewrite.yml into</text>
-<text x="64" y="1992" font-size="14" fill="#1f2328">the root folder of your repository.</text>
-<text x="386.7" y="1974" font-size="20" fill="#0a3069" class="b">2</text>
-<text x="410.7" y="1972" font-size="14" fill="#1f2328">Run bash scripts/setup-check.sh and fix what</text>
-<text x="410.7" y="1992" font-size="14" fill="#1f2328">it reports.</text>
-<text x="733.3" y="1974" font-size="20" fill="#0a3069" class="b">3</text>
-<text x="757.3" y="1972" font-size="14" fill="#1f2328">Type / in Copilot Chat and pick a command,</text>
-<text x="757.3" y="1992" font-size="14" fill="#1f2328">for example /plan.</text>
-<text x="40" y="2028" font-size="12.8" fill="#59636e">While an agent works it keeps its notes in .agent-work/ (facts, your decisions, the plan, open issues), so a long task can continue in a new chat.</text>
 </svg>
